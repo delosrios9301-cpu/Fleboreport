@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "2.19",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.19",
+  "versionCode": 31,
+  "versionName": "2.20",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.20",
   "notes": "Estabilidad de sincronización, caché y recordatorios.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.19/FleboReport-2.19.apk",
-  "sha256": "28039260da512de9dfa24eddd195df51c5eabbe0c3c50ba2b0eda3d529c1ad7f"
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.20/FleboReport-2.20.apk",
+  "sha256": "9a90188f38083e5dc950a2503e06a24cd0d909d22ff00bc65d22b63372a64cb4"
 }
