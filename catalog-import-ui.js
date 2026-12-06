@@ -209,7 +209,7 @@
    if(cloudConfirmed&&membership()?.role==='admin'&&typeof window.FleboHomeCatalogRefresh==='function'){
     Promise.resolve().then(()=>window.FleboHomeCatalogRefresh()).then(ok=>{
      if(ok)toast('Catálogo de Domicilios actualizado con las pruebas importadas.');
-     else toast('El catálogo se guardó; Domicilios necesita reintentar la sincronización de sus servicios.');
+     else toast('El catálogo se guardó; no todas las pruebas se sincronizaron con Domicilios.');
     }).catch(error=>{
      console.warn('[FleboReport] Servicio de Domicilios pendiente',error);
      toast('Las pruebas se guardaron. Domicilios todavía no confirmó su actualización.');

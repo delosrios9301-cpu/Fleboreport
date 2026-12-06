@@ -116,7 +116,8 @@ test('Utiliza el catálogo maestro que Jornada y la agenda de Domicilios ya cons
  assert.match(html,/\(Array\.isArray\(state\.catalog\)\?state\.catalog:\[\]\)\.filter/);
  assert.match(visits,/const localCatalog=\(\)=>Array\.isArray\(appState\(\)\.catalog\)/);
  assert.match(visits,/const masterCatalog=localCatalog\(\)\.filter/);
- assert.match(visits,/cloud\.client\.from\('services'\)\.insert\(row\)/);
+ assert.match(visits,/const client=cloud\.client,workspaceId=cloud\.workspaceId;/);
+ assert.match(visits,/client\.from\('services'\)\.insert\(row\)/);
  assert.match(visits,/window\.FleboHomeCatalogRefresh=async function\(\)/);
  assert.match(ui,/window\.FleboHomeCatalogRefresh\(\)/);
  assert.match(reference,/window\.FleboAppState\?\.get\?\.\(\)\?\.catalog/);

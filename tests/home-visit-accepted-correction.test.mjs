@@ -63,8 +63,9 @@ test('Android 2.7 entrega assets renovados, versión 18 y firma verificada', asy
  assert.ok(workflow.includes('FleboReport-'+name+'.apk'));
  const verify=workflow.indexOf('apksigner" verify --verbose --print-certs');
  const guard=workflow.indexOf('test -n "$CERT" && test "$CERT" = "$ORIGINAL_CERT_SHA256" ||',verify);
- const upload=workflow.indexOf('gh release upload android-v'+name,guard);
- assert.ok(verify>=0&&guard>verify&&upload>guard,'La firma original debe verificarse antes de publicar');
+ const upload=workflow.indexOf('gh release create android-v'+name+' FleboReport-'+name+'.apk TALCSYS-Lab-'+name+'.apk',guard);
+ const continuity=workflow.indexOf('test "$PREV_CERT" = "$CERT"',guard);
+ assert.ok(verify>=0&&guard>verify&&continuity>guard&&upload>continuity,'Verificar la firma original y su continuidad antes de publicar ambos APK');
  assert.ok(workflow.includes("versionCode='"+code+"'"));
  assert.ok(workflow.includes("versionName='"+name+"'"));
  assert.ok(workflow.includes('sha256sum "$ASSET"'));

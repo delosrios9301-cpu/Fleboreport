@@ -227,31 +227,49 @@ async function ensureVisitAssignment(v){
  await dispatchNotice(assignmentId);
 }
 function serviceFields(item){const f=item.fields&&typeof item.fields==='object'?item.fields:{};return{sample:item.sample||f.sample||'',vessel:item.vessel||f.vessel||'',colorName:item.colorName||f.colorName||'',fasting:item.fasting||f.fasting||'',conditions:item.conditions||f.conditions||'',instructions:item.instructions||f.instructions||'',volume:item.volume||f.volume||'',method:item.method||f.method||'',color:item.color||f.color||'',shape:item.shape||f.shape||''}}
+// Keep this key aligned with services_workspace_code_or_name_uidx. A non-blank
+// code is the identity even if the display name differs. Without a code the
+// database uses the name. The index also reserves keys of inactive rows.
+function serviceCatalogKey(row){
+ const trim=value=>String(value??'').replace(/^ +| +$/g,'');
+ const compact=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const name=trim(row.name),code=trim(row.code);
+ return !name?null:code?'code:'+compact(code):'name:'+compact(name);
+}
+function serviceCatalogKeyConflict(error){
+ return error?.code==='23505'&&[error.constraint,error.message,error.details]
+  .some(value=>String(value||'').includes('services_workspace_code_or_name_uidx'));
+}
 async function loadServiceCatalog(){
  if(!cloud.client||!cloud.workspaceId)return false;
  if(catalogLoading){catalogRefreshPending=true;return false;}
  catalogLoading=true;
  try{
-  let existingRows=[];
+  const client=cloud.client,workspaceId=cloud.workspaceId;
+  let fullySynced=true;
   const selectColumns='id,catalog_source_id,code,name,category,description,fields,active';
-  const readExisting=async()=>{
-   return fetchAllPages(cloud.client.from('services').select(selectColumns).eq('workspace_id',cloud.workspaceId).order('name').order('id'));
-  };
-  existingRows=await readExisting();
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]/g,'');
   if(cloud.role==='admin'){
+   let existingRows=await fetchAllPages(client.from('services').select(selectColumns).eq('workspace_id',workspaceId).order('name').order('id'));
+   if(cloud.client!==client||cloud.workspaceId!==workspaceId||cloud.role!=='admin')return false;
+   const reserved=new Map();
+   for(const row of existingRows){const key=serviceCatalogKey(row);if(key!==null)reserved.set(key,String(row.id));}
+   // Conserva el servicio canónico y sus referencias. El catálogo local no
+   // puede reclamar un código ocupado por otro servicio ni reactivar uno archivado.
    // El catálogo del administrador es la fuente maestra. Los elementos archivados se sincronizan como inactivos de forma explícita.
    const masterCatalog=localCatalog().filter(x=>x&&x.id&&x.name);
    const uniqueMasterCatalog=Array.from(new Map(masterCatalog.map(x=>[String(x.id),x])).values());
-   const claimedServices=new Set(),pendingUpdates=[];
+   const claimedServices=new Set(),unlinkedServices=new Set(),pendingUpdates=[];
    const matchesMaster=(row,item)=>{
     const sourceId=String(item.id),code=normalize(item.code||item.codigo||''),name=normalize(item.name);
     if(row.catalog_source_id)return String(row.catalog_source_id)===sourceId;
-    return code?normalize(row.code)===code&&normalize(row.name)===name:normalize(row.name)===name;
+    if(row.active===false&&item.active!==false)return false;
+    return serviceCatalogKey(row)===serviceCatalogKey({code:item.code||item.codigo,name:item.name})
+     &&(code?normalize(row.code)===code&&normalize(row.name)===name:normalize(row.name)===name);
    };
    for(const item of uniqueMasterCatalog){
     const matched=existingRows.find(x=>!claimedServices.has(x.id)&&String(x.catalog_source_id||'')===String(item.id))||existingRows.find(x=>!claimedServices.has(x.id)&&!x.catalog_source_id&&matchesMaster(x,item)),fields=serviceFields(item);
-    if(matched)claimedServices.add(matched.id);
+    if(matched){claimedServices.add(matched.id);if(!matched.catalog_source_id)unlinkedServices.add(matched.id);}
     const payload={
      catalog_source_id:String(item.id),
      code:item.code||item.codigo||(matched&&matched.code)||null,
@@ -261,7 +279,12 @@ async function loadServiceCatalog(){
      fields,
      active:item.active!==false
     };
+    const key=serviceCatalogKey(payload);
+    const owner=key===null?null:reserved.get(key);
+    if(owner&&(!matched||owner!==String(matched.id))){fullySynced=false;continue;}
     if(matched){
+     // Do not assume this write will succeed: leave the old key reserved too.
+     if(key!==null)reserved.set(key,String(matched.id));
      const changed=String(matched.name||'')!==payload.name
       ||String(matched.catalog_source_id||'')!==payload.catalog_source_id
       ||String(matched.code||'')!==String(payload.code||'')
@@ -274,13 +297,30 @@ async function loadServiceCatalog(){
     }
     // No crear servicios desde elementos archivados.
     if(!payload.active)continue;
-    const row={id:crypto.randomUUID(),workspace_id:cloud.workspaceId,...payload,price:Number(item.price)||0};
-    const saved=await cloud.client.from('services').insert(row).select(selectColumns).maybeSingle();
+    if(cloud.client!==client||cloud.workspaceId!==workspaceId||cloud.role!=='admin')return false;
+    const row={id:crypto.randomUUID(),workspace_id:workspaceId,...payload,price:Number(item.price)||0};
+    const saved=await client.from('services').insert(row).select(selectColumns).maybeSingle();
     if(saved.error){
-     if(saved.error.code==='23505'){const existing=await cloud.client.from('services').select(selectColumns).eq('workspace_id',cloud.workspaceId).eq('catalog_source_id',String(item.id)).maybeSingle();if(existing.error)throw existing.error;if(!existing.data)throw saved.error;if(!existingRows.some(x=>x.id===existing.data.id))existingRows.push(existing.data);claimedServices.add(existing.data.id);continue}
+     if(saved.error.code==='23505'){
+      if(serviceCatalogKeyConflict(saved.error)){
+       fullySynced=false;
+       // Another device owns the key now. Read its canonical active row
+       // with the regular select below; don't reassign or edit it here.
+       if(key!==null)reserved.set(key,String(row.id));
+       continue;
+      }
+      const existing=await client.from('services').select(selectColumns).eq('workspace_id',workspaceId).eq('catalog_source_id',String(item.id)).maybeSingle();
+      if(existing.error)throw existing.error;
+      if(!existing.data)throw saved.error;
+      if(!existingRows.some(x=>x.id===existing.data.id))existingRows.push(existing.data);
+      claimedServices.add(existing.data.id);
+      const concurrentKey=serviceCatalogKey(existing.data);
+      if(concurrentKey!==null)reserved.set(concurrentKey,String(existing.data.id));
+      continue;
+     }
      throw saved.error;
     }
-    if(saved.data)existingRows.push(saved.data);
+    if(saved.data){existingRows.push(saved.data);if(key!==null)reserved.set(key,String(saved.data.id));}
    }
    // Los catálogos grandes pueden requerir cientos de cambios de recipientes.
    // Actualizarlos de uno en uno bloqueaba la sincronización durante minutos.
@@ -292,14 +332,14 @@ async function loadServiceCatalog(){
      while(!firstError&&cursor<pendingUpdates.length){
       const item=pendingUpdates[cursor++];
       try{
-       const result=await cloud.client.from('services').update(item.payload)
-        .eq('workspace_id',cloud.workspaceId).eq('id',item.id)
-        .select(selectColumns).maybeSingle();
+       if(cloud.client!==client||cloud.workspaceId!==workspaceId||cloud.role!=='admin')return;
+       let update=client.from('services').update(item.payload)
+        .eq('workspace_id',workspaceId).eq('id',item.id);
+       update=unlinkedServices.has(item.id)?update.is('catalog_source_id',null):update.eq('catalog_source_id',item.payload.catalog_source_id);
+       const result=await update.select(selectColumns).maybeSingle();
+       if(serviceCatalogKeyConflict(result.error)){fullySynced=false;continue;}
        if(result.error)throw result.error;
-       if(result.data){
-        const at=existingRows.findIndex(row=>row.id===item.id);
-        if(at>=0)existingRows[at]=result.data;
-       }
+       if(!result.data)fullySynced=false;
       }catch(error){firstError=error;}
      }
     };
@@ -307,7 +347,9 @@ async function loadServiceCatalog(){
     if(firstError)throw firstError;
    }
   }
-  const activeRows=await fetchAllPages(cloud.client.from('services').select(selectColumns).eq('workspace_id',cloud.workspaceId).eq('active',true).order('name').order('id'));
+  if(cloud.client!==client||cloud.workspaceId!==workspaceId)return false;
+  const activeRows=await fetchAllPages(client.from('services').select(selectColumns).eq('workspace_id',workspaceId).eq('active',true).order('name').order('id'));
+  if(cloud.client!==client||cloud.workspaceId!==workspaceId)return false;
   remoteCatalog=activeRows.filter(x=>asUuid(x.id)).map(x=>{
    const f=x.fields&&typeof x.fields==='object'?x.fields:{};
    return{id:x.id,sourceCatalogId:x.catalog_source_id||null,code:x.code||'',abbreviations:f.abbreviations||f.siglas||'',aliases:f.aliases||f.sinonimos||'',name:x.name,sample:f.sample||'',vessel:f.vessel||'',colorName:f.vessel?f.colorName||'':'',fasting:f.fasting||'',conditions:f.conditions||'',instructions:f.instructions||'',volume:f.volume||'',method:f.method||'',color:f.vessel?f.color||'':'',shape:f.vessel?f.shape||'':'',category:x.category||'',description:x.description||''};
@@ -316,7 +358,7 @@ async function loadServiceCatalog(){
   if($('hvMoreTestsSearch'))drawTestPicker('hvMoreTests',$('hvMoreTestsSearch').value||'');
   const extraSearch=$('hvExtraTestsSearch');
   if(extraSearch)drawTestPicker('hvExtraTests',extraSearch.value,document.activeElement===extraSearch);
-  return true;
+  return fullySynced;
  }catch(e){
   console.error('[Domicilios] Catálogo compartido:',e);
   cloudNotice('No se pudo cargar el catálogo central de pruebas: '+(e.message||'Error desconocido'),true);
