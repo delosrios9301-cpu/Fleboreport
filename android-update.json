@@ -1,8 +1,8 @@
 {
-  "versionCode": 31,
-  "versionName": "2.20",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.20",
-  "notes": "Estabilidad de sincronización, caché y recordatorios.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.20/FleboReport-2.20.apk",
-  "sha256": "9a90188f38083e5dc950a2503e06a24cd0d909d22ff00bc65d22b63372a64cb4"
+  "versionCode": 32,
+  "versionName": "2.21",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.21",
+  "notes": "Corrección de carga del catálogo central de Domicilios.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.21/FleboReport-2.21.apk",
+  "sha256": "ccdbf4e854c734641c827e2860387f6776656d9c5736f974594beb39cabe3f74"
 }
