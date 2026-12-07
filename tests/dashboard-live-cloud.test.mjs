@@ -91,18 +91,18 @@ test('Consultas por workspace con RLS, solo lectura, sin registros ficticios',()
  assert.match(source,/\.eq\('workspace_id',ws\)/);
  assert.match(source,/\.is\('archived_at',null\)/);
  assert.match(source,/from\(table\)\.select/);
- assert.match(source,/home:rows\(client,ws,'home_visits'/);
- assert.match(source,/homeTests:rows\(client,ws,'home_visit_tests'/);
- assert.match(source,/patients:rows\(client,ws,'patients'/);
- assert.match(source,/studies:count\(client,ws,'clinical_studies'/);
- assert.match(source,/samples:rows\(client,ws,'clinical_samples'/);
- assert.match(source,/invoices:rows\(client,ws,'invoices'/);
- assert.match(source,/reports:count\(client,ws,'reports'/);
- assert.match(source,/companies:count\(client,ws,'companies'/);
+ assert.match(source,/calls\.home=rows\(client,ws,'home_visits'/);
+ assert.match(source,/calls\.homeTests=rows\(client,ws,'home_visit_tests'/);
+ assert.match(source,/calls\.patients=rows\(client,ws,'patients'/);
+ assert.match(source,/calls\.studies=count\(client,ws,'clinical_studies'/);
+ assert.match(source,/calls\.samples=rows\(client,ws,'clinical_samples'/);
+ assert.match(source,/calls\.invoices=rows\(client,ws,'invoices'/);
+ assert.match(source,/calls\.reports=count\(client,ws,'reports'/);
+ assert.match(source,/calls\.companies=count\(client,ws,'companies'/);
  assert.match(source,/get_workspace_shared_app_state_meta/);
  assert.match(source,/get_workspace_modular_snapshot/);
  assert.match(source,/get_workspace_shared_app_state/);
- assert.match(source,/sharedLegacy:legacyCloudCounts\(client,ws\)/);
+ assert.match(source,/calls\.sharedLegacy=legacyCloudCounts\(client,ws,actor\)/);
  assert.doesNotMatch(source,/\.upsert\(|\.insert\(|\.delete\(|localStorage|sessionStorage|FleboAppState/);
  assert.match(source,/window\.refreshDashboard=function\(\)/);
  assert.match(source,/paintKpis\(\)/,'El inicio muestra primero las cifras confirmadas sin esperar todo el estado modular');
@@ -117,7 +117,7 @@ test('Panel Inicio reemplaza visualizaciones locales con estado y gráficos real
  assert.match(source,/Domicilios finalizados · últimos 7 días/);
  assert.match(source,/Estado de muestras clínicas/);
  assert.match(source,/Pruebas tomadas en domicilios/);
- assert.match(source,/Jornadas consolidadas de la nube/);
+ assert.match(source,/Jornadas registradas/);
  assert.match(styles,/#view-home\.dl-cloud-dashboard \.hp-trend-group/);
  assert.match(styles,/@media\(max-width:760px\)/);
  assert.match(html,/dashboard-live-cloud\.js\?v=[0-9]{8}-[a-z0-9-]+/);
@@ -127,12 +127,14 @@ test('Panel Inicio reemplaza visualizaciones locales con estado y gráficos real
 });
 
 
-test('Inicio compacto: cuatro cifras principales y detalles plegados sin decenas de tarjetas',()=>{
+test('Inicio muestra grupos de indicadores sin exigir desplegar los contadores',()=>{
  assert.match(source,/dlLiveHighlights/);
  for(const id of ['dlQuickPatients','dlQuickHomes','dlQuickTests','dlQuickProcessed'])assert.ok(source.includes(id),id);
  assert.match(source,/dlLiveDetails/);
  assert.match(source,/el\('details','dl-live-more'\)/);
- assert.match(source,/el\('summary','','Ver todos los indicadores'\)/);
+ assert.match(source,/indicator\.open=true/);
+ assert.match(source,/details\)details\.open=true/);
+ assert.match(source,/\.dl-metric-group|dl-metric-group/);
  assert.doesNotMatch(source,/el\('article','dl-live-card'\)/);
  assert.match(source,/dl-live-metric/);
  assert.match(styles,/\.dl-live-highlights/);
@@ -173,3 +175,23 @@ test('Accesos directos siguen disponibles sin ocupar la pantalla del teléfono',
  assert.match(source,/min-width:1050px/);
 });
 
+
+test('No se infla el contador de procesadas: recepción, proceso actual y almacenadas son estados distintos',()=>{
+ const d=core.calculate({samples:[
+  {workflow_status:'REGISTRADO'},{workflow_status:'EN_REVISION'},
+  {workflow_status:'PENDIENTE_PROCESO'},{workflow_status:'PROCESANDO'},
+  {workflow_status:'ALMACENAMIENTO_TEMPORAL'},{workflow_status:'CONGELADOR_DEFINITIVO'}
+ ]});
+ assert.equal(d.review,2);assert.equal(d.waiting,1);assert.equal(d.underway,1);
+ assert.equal(d.temporary,1);assert.equal(d.processed,2);assert.equal(d.definitive,1);
+ assert.equal(core.calculate({}).review,null);
+});
+test('Activación automática consulta solo por permiso y rechaza resultados de otra sesión',()=>{
+ assert.match(source,/a\?\.accessVerified!==true/);
+ assert.match(source,/JSON\.stringify\(\[user,workspace,m\.role,grants\]\)/);
+ assert.match(source,/stamp!==seq\|\|ws!==verifiedWorkspace\|\|actor!==auth\(\)\?\.key/);
+ assert.match(source,/if\(g\.finance\)calls\.invoices=/);
+ assert.match(source,/if\(g\.audit\)calls\.audits=/);
+ assert.match(source,/if\(g\.catalog\)calls\.catalog=/);
+ assert.match(source,/calls\.pushUnread=.*\.eq\('recipient_user_id',user\)/);
+});
