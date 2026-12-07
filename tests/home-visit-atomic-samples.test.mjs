@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const load=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const js=load('domicilios.js'),db=load('supabase/migrations/20261207044500_register_home_visit_samples_atomically.sql'),storage=load('home-visit-sample-draft.js');
+const js=load('domicilios.js'),db=load('supabase/migrations/20261207045217_register_home_visit_samples_atomically.sql'),storage=load('home-visit-sample-draft.js');
 const from=js.indexOf('function serializeHomeSampleResults'),to=js.indexOf('async function openSamplesReview',from);
 const actor={userId:'a',workspaceId:'w',role:'technician'};
 function fixture(options={}){

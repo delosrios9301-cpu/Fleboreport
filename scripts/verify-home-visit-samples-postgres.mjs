@@ -25,7 +25,7 @@ alter table home_visits enable row level security;
 create policy view_fixture on home_visits for select to authenticated using(true);
 create policy field_update on home_visits for update to authenticated using(exists(select 1 from home_visit_assignments a where a.home_visit_id=home_visits.id and a.assigned_user_id=auth.uid() and a.status='accepted'));
 `);
-await db.exec(readFileSync(process.argv[2]||new URL('../supabase/migrations/20261207044500_register_home_visit_samples_atomically.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(process.argv[2]||new URL('../supabase/migrations/20261207045217_register_home_visit_samples_atomically.sql',import.meta.url),'utf8'));
 await db.query('insert into home_visits values ($1,$2,null,$3,$4)',[visit,w,'at_home',now]);
 await db.query('insert into home_visit_assignments values ($1,$2,$3,$4,$5,$6)',[u(10),w,visit,user,'accepted',now]);
 await db.query('insert into services values ($1,$2,$3,$4,$5)',[svc,w,'Prueba ficticia B',{vessel:'Bolsa'},true]);
