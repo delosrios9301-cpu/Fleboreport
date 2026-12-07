@@ -1558,7 +1558,7 @@ test('La sincronización del catálogo se reintenta tras modificaciones concurre
 
 test('confirmar y guardar verifica resultados antes de avanzar y no cierra ante un fallo', async () => {
   assert.match(domicilios, /data-review-confirm>Confirmar y guardar<\/button>/);
-  assert.match(domicilios, /if\(await changeStatus\(id,'Muestras tomadas',true,v.tests\)\)\{\s*overlay.remove\(\)/);
+  assert.match(domicilios, /const receipt=await commitReview\('samples'\);if\(receipt\)\{\s*overlay.remove\(\)/);
   const persist=domicilios.slice(domicilios.indexOf('async function persistVisit'),domicilios.indexOf('async function save(v,'));
   const verifyStart=persist.indexOf("const check=await c.from('home_visit_tests')");
   const deferredWrite=persist.indexOf('await writeVisit();',verifyStart);

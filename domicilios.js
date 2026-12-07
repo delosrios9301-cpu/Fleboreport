@@ -1002,6 +1002,42 @@ async function create(){
   if(button){button.disabled=false;button.textContent=originalLabel}
  }
 }
+function serializeHomeSampleResults(tests){
+ return tests.map(t=>{
+  const retired=String(t.notes||'').includes('[CORRECCION: RETIRADA]');
+  return {id:t.id,status:testToDb[t.status]||'pending',notes:retired?'':String(t.notes||''),retired,service_id:asUuid(t.serviceId||t.testId)};
+ });
+}
+function mergeHomeSampleDraft(tests,draft){
+ const map=new Map(tests.map(t=>[t.id,t]));
+ return draft.results.map(r=>({...map.get(r.id),id:r.id,name:map.get(r.id)?.name||draft.labels?.[r.id]||'Prueba de la revisión',
+  serviceId:r.service_id,testId:r.service_id,quantity:map.get(r.id)?.quantity||1,status:testFromDb[r.status]||'Pendiente',
+  notes:r.retired?'[CORRECCION: RETIRADA] '+(map.get(r.id)?.notes||''):r.notes}));
+}
+async function sendHomeSampleDraft(id,owner,draft){
+ if(!owner||homeActorKey(verifiedHomeVisitActor())!==homeActorKey(owner)||!cloud.client||cloud.workspaceId!==owner.workspaceId)
+  throw new Error('Verifica la sesión de la cuenta que creó el borrador.');
+ if(navigator.onLine===false)return {pending:true};
+ const params={p_workspace_id:owner.workspaceId,p_visit_id:id,p_operation_id:draft.operationId,p_expected_visit:draft.visitRevision,
+  p_expected_tests:draft.testRevisions,p_results:draft.results,p_target:draft.target};
+ const client=cloud.client,abort=typeof AbortController==='function'?new AbortController():null;
+ const request=client.rpc('register_home_visit_samples',params);
+ let deadline,result;
+ try{
+  const work=abort&&typeof request.abortSignal==='function'?request.abortSignal(abort.signal):request;
+  result=await Promise.race([
+   work,new Promise((_,reject)=>{deadline=setTimeout(()=>{abort?.abort();reject(new Error('El servidor todavía no confirmó el envío. Reintenta el mismo borrador.'));},12000);})
+  ]);
+ }finally{clearTimeout(deadline);}
+ if(result.error)throw result.error;
+ const receipt=Array.isArray(result.data)?result.data[0]:result.data;
+ if(!receipt?.visit_status||!receipt?.visit_updated_at)throw new Error('El servidor no confirmó el registro.');
+ if(homeActorKey(verifiedHomeVisitActor())!==homeActorKey(owner))throw new Error('La sesión cambió; vuelve a abrir la ficha para verificar el envío.');
+ if(draft.target==='samples'&&receipt.visit_status==='samples_taken'&&!receipt.already_applied){
+  void invokeDomicileNotifications({action:'status-update',visit_id:id,event_type:'Estado actualizado',description:'Se registraron las muestras.',status:'Muestras tomadas'}).catch(()=>{});
+ }
+ return receipt;
+}
 async function openSamplesReview(id,closedReason=null){
  if(document.getElementById('hvSamplesReview'))return;
  let v=visits.find(x=>x.id===id);if(!v)return;
@@ -1009,9 +1045,20 @@ async function openSamplesReview(id,closedReason=null){
  v={...v,tests:(v.tests||[]).map(t=>({...t}))};
  if(!cloud.ready||!cloud.client){say('Conecta la agenda con Supabase antes de revisar las pruebas.');return}
  if(!Array.isArray(v.tests))v.tests=[];
- const loadReviewCatalog=!remoteCatalog.length?loadServiceCatalog():null;
+ const loadReviewCatalog=!remoteCatalog.length&&navigator.onLine?loadServiceCatalog():null;
+ const owner=closedReason?null:verifiedHomeVisitActor();
+ if(!closedReason&&(!owner||!isMyAssignedDomicile(v))){say('Verifica tu sesión y confirma que el domicilio está asignado a tu cuenta.');return;}
+ let savedDraft=null,visitRevision=null,testRevisions=[],readNotice='';
+ if(owner){try{savedDraft=await window.FleboHomeSampleDraft.read(owner,id);}catch(error){readNotice='No se pudo abrir el almacenamiento privado en este dispositivo.';}}
  try{
-  const result=await cloud.client.from('home_visit_tests').select('*').eq('workspace_id',cloud.workspaceId).eq('home_visit_id',id);
+  const [result,visitResult]=await Promise.all([
+   cloud.client.from('home_visit_tests').select('*').eq('workspace_id',cloud.workspaceId).eq('home_visit_id',id),
+   closedReason?Promise.resolve(null):cloud.client.from('home_visits').select('updated_at,status').eq('workspace_id',cloud.workspaceId).eq('id',id).is('archived_at',null).maybeSingle()
+  ]);
+  if(visitResult){if(visitResult.error)throw visitResult.error;if(!visitResult.data?.updated_at)throw new Error('No se encontró una revisión del domicilio.');
+   visitRevision=visitResult.data.updated_at;}
+  if(!closedReason&&homeActorKey(verifiedHomeVisitActor())!==homeActorKey(owner))return;
+  testRevisions=(result.data||[]).map(t=>({id:t.id,updated_at:t.updated_at}));
   if(result.error)throw result.error;
   const cloudTests=(result.data||[]).map(t=>{
    const z=t.catalog_snapshot&&typeof t.catalog_snapshot==='object'?t.catalog_snapshot:{};
@@ -1019,13 +1066,16 @@ async function openSamplesReview(id,closedReason=null){
   });
   if(cloudTests.length||!v.tests.length)v.tests=cloudTests;
  }catch(error){
-  console.error('[Domicilios] No se pudieron recuperar las pruebas de la visita:',error);
-  cloudNotice('No se pudieron recuperar las pruebas solicitadas: '+(error.message||'Error desconocido'),true);
-  say('No se pudieron cargar las pruebas de este paciente. No se confirmó ninguna muestra. '+(error.message||''));
-  return;
+  if(!savedDraft){
+   console.error('[Domicilios] No se pudieron recuperar las pruebas de la visita:',error);
+   say('No se pudieron cargar las pruebas. No se confirmó ninguna muestra.');return;
+  }
  }
- const originalTests=v.tests.map(t=>({...t}));const correctionEventId=closedReason?makeId():null;
+ if(!closedReason&&homeActorKey(verifiedHomeVisitActor())!==homeActorKey(owner))return;
+ const originalTests=v.tests.map(t=>({...t}));
+ if(savedDraft)v.tests=mergeHomeSampleDraft(v.tests,savedDraft);const correctionEventId=closedReason?makeId():null;
  const overlay=document.createElement('div');overlay.className='hv-review-overlay';overlay.id='hvSamplesReview';
+ overlay.dataset.sampleSession=homeActorKey(verifiedHomeVisitActor());
  let reviewSaving=false;
  const isRemoved=t=>String(t.notes||'').includes('[CORRECCION: RETIRADA]');
  const total=()=>v.tests.filter(t=>!isRemoved(t)).reduce((n,t)=>n+Number(t.quantity||1),0);
@@ -1033,7 +1083,7 @@ async function openSamplesReview(id,closedReason=null){
  let vessels={};
  const renderTests=()=>v.tests.length?v.tests.map((t,i)=>{
   const removed=isRemoved(t);
-  return '<article class="hv-review-test" data-test-row="'+i+'" style="'+(removed?'opacity:.72;border-style:dashed':'')+'"><div class="hv-review-test-head"><b>'+ (i+1)+'. '+esc(t.name)+'</b>'+(removed?'<span class="hv-status bad">Retirada de la solicitud</span>':'<label class="hv-review-choice"><span>Estado de la prueba</span><select data-test-status="'+i+'"><option value="Pendiente" '+(t.status==='Pendiente'||!t.status?'selected':'')+'>Pendiente</option><option value="Tomada" '+(t.status==='Tomada'?'selected':'')+'>Tomada</option><option value="No tomada" '+(t.status==='No tomada'?'selected':'')+'>No tomada</option></select></label>')+'</div>'+(!removed&&t.status==='No tomada'?'<label class="hv-review-choice" style="display:block;margin:8px 0"><span>Indica por qué no se pudo tomar esta prueba (opcional)</span><textarea data-review-note="'+i+'" rows="2" style="width:100%">'+esc(t.notes||'')+'</textarea></label>':'')+'<div class="hv-review-meta"><span><small>Muestra</small><b>'+esc(t.sample||'No configurada')+'</b></span><span><small>Recipiente</small><b>'+esc(t.vessel||'No configurado')+'</b></span><span><small>Cantidad</small><b>'+esc(t.quantity||1)+'</b></span>'+(t.colorName?'<span><small>Color</small><b>'+esc(t.colorName)+'</b></span>':'')+(t.volume?'<span><small>Volumen</small><b>'+esc(t.volume)+'</b></span>':'')+(t.fasting?'<span class="wide"><small>Ayuno / preparación</small><b>'+esc(t.fasting)+'</b></span>':'')+(t.conditions?'<span class="wide"><small>Condiciones de toma</small><b>'+esc(t.conditions)+'</b></span>':'')+(t.instructions?'<span class="wide"><small>Indicaciones</small><b>'+esc(t.instructions)+'</b></span>':'')+'</div>'+(removed?'<p class="hv-help">Se conserva en el historial como prueba retirada. No se contará como muestra tomada.</p>':'<button type="button" class="btn" data-remove-requested-test="'+i+'" style="margin-top:8px">Retirar prueba incorrecta</button>')+'</article>';
+  return '<article class="hv-review-test" data-test-row="'+i+'" style="'+(removed?'opacity:.72;border-style:dashed':'')+'"><div class="hv-review-test-head"><b>'+ (i+1)+'. '+esc(t.name)+'</b>'+(removed?'<span class="hv-status bad">Retirada de la solicitud</span>':'<label class="hv-review-choice"><span>Estado de la prueba</span><select data-test-status="'+i+'"><option value="Pendiente" '+(t.status==='Pendiente'||!t.status?'selected':'')+'>Pendiente</option><option value="Tomada" '+(t.status==='Tomada'?'selected':'')+'>Tomada</option><option value="No tomada" '+(t.status==='No tomada'?'selected':'')+'>No tomada</option></select></label>')+'</div>'+(!removed&&t.status==='No tomada'?'<label class="hv-review-choice" style="display:block;margin:8px 0"><span>Indica por qué no se pudo tomar esta prueba (opcional)</span><textarea maxlength="2000" data-review-note="'+i+'" rows="2" style="width:100%">'+esc(t.notes||'')+'</textarea></label>':'')+'<div class="hv-review-meta"><span><small>Muestra</small><b>'+esc(t.sample||'No configurada')+'</b></span><span><small>Recipiente</small><b>'+esc(t.vessel||'No configurado')+'</b></span><span><small>Cantidad</small><b>'+esc(t.quantity||1)+'</b></span>'+(t.colorName?'<span><small>Color</small><b>'+esc(t.colorName)+'</b></span>':'')+(t.volume?'<span><small>Volumen</small><b>'+esc(t.volume)+'</b></span>':'')+(t.fasting?'<span class="wide"><small>Ayuno / preparación</small><b>'+esc(t.fasting)+'</b></span>':'')+(t.conditions?'<span class="wide"><small>Condiciones de toma</small><b>'+esc(t.conditions)+'</b></span>':'')+(t.instructions?'<span class="wide"><small>Indicaciones</small><b>'+esc(t.instructions)+'</b></span>':'')+'</div>'+(removed?'<p class="hv-help">Se conserva en el historial como prueba retirada. No se contará como muestra tomada.</p>':'<button type="button" class="btn" data-remove-requested-test="'+i+'" style="margin-top:8px">Retirar prueba incorrecta</button>')+'</article>';
  }).join(''):'<div class="hv-empty">Este domicilio no tiene pruebas registradas en la solicitud. No es posible confirmar muestras hasta recuperar o registrar las pruebas correctas.</div>';
  const renderCatalogResults=q=>{
   const host=overlay.querySelector('[data-correction-results]');if(!host)return;
@@ -1052,6 +1102,50 @@ async function openSamplesReview(id,closedReason=null){
   const confirm=overlay.querySelector('[data-review-confirm]');if(confirm)confirm.disabled=reviewSaving||c.taken+c.notTaken+c.pending===0;
  };
  overlay.innerHTML='<section class="hv-review-modal" role="dialog" aria-modal="true" aria-labelledby="hvReviewTitle"><header class="hv-review-header"><div><span class="eyebrow">VERIFICACIÓN PREVIA A LA TOMA</span><h2 id="hvReviewTitle">Revisión del paciente y las muestras</h2><p>Verifica que las pruebas correspondan a la solicitud antes de confirmar la toma.</p></div><button type="button" class="hv-review-close" data-review-close aria-label="Cerrar">×</button></header><div class="hv-review-body"><h3>Datos del paciente</h3><div class="hv-review-grid"><div><small>Nombre completo</small><b>'+esc(v.patientName||'—')+'</b></div><div><small>Documento</small><b>'+esc(v.document||'—')+'</b></div><div><small>Teléfono</small><b>'+esc(v.phone||'—')+'</b></div><div><small>Responsable</small><b>'+esc(v.assignedTo||'—')+'</b></div><div><small>Fecha y hora</small><b>'+dateLabel(v.scheduledDate)+' · '+esc(v.scheduledTime)+'</b></div><div class="wide"><small>Dirección</small><b>'+esc(v.address||'—')+'</b></div></div><div class="hv-review-section-title"><h3>Pruebas solicitadas</h3><strong data-review-total></strong></div><div class="hv-review-bulk"><button type="button" class="btn primary" data-mark-all-taken>✓ Marcar pendientes como tomadas</button><span data-review-count></span></div><div data-review-tests></div><section class="hv-review-correction" style="margin-top:18px;padding:14px;border:1px solid var(--border-color,#d7e0e8);border-radius:14px"><h3>¿La solicitud tiene pruebas incorrectas?</h3><p class="hv-help">Retira las pruebas equivocadas y agrega las correctas desde el catálogo central. Las retiradas quedarán registradas en el historial; no se borrarán silenciosamente.</p><label for="hvCorrectionSearch"><b>Buscar prueba correcta por nombre o código</b></label><input id="hvCorrectionSearch" type="search" autocomplete="off" placeholder="Escribe nombre o código de la prueba" style="width:100%;margin:8px 0"><div data-correction-results class="hv-test-choices" role="listbox"></div></section><h3>Resumen de recipientes</h3><div class="hv-review-chips" data-review-vessels></div><p class="hv-review-warning">Puedes confirmar pruebas tomadas, no tomadas o pendientes; las pendientes no cuentan como recolectadas. Las pruebas retiradas se conservan para auditoría y no se consideran muestras tomadas.</p></div><footer class="hv-review-footer"><p data-review-feedback role="status" aria-live="polite" style="margin:0;color:#a33e47"></p><button type="button" class="btn" data-review-close>Volver a revisar</button><button type="button" class="btn" data-save-corrections>Guardar correcciones</button><button type="button" class="btn primary" data-review-confirm>Confirmar y guardar</button></footer></section>';
+ const feedback=overlay.querySelector('[data-review-feedback]');
+ const discard=document.createElement('button');discard.type='button';discard.className='btn';discard.textContent='Descartar borrador local';
+ discard.hidden=!savedDraft;
+ overlay.querySelector('.hv-review-footer')?.insertBefore(discard,overlay.querySelector('[data-review-confirm]'));
+ function describeDraft(){
+  if(feedback)feedback.textContent=savedDraft?'Borrador guardado en este dispositivo. '+(savedDraft.target==='samples'?'Pulsa Confirmar y guardar':'Pulsa Guardar correcciones')+' para reintentar sin duplicar el envío.':readNotice;
+  discard.hidden=!savedDraft;
+ }
+ discard.addEventListener('click',async()=>{
+  if(reviewSaving||!savedDraft||!confirm('¿Descartar la copia de este dispositivo? Esto no revierte cambios ya confirmados en la nube.'))return;
+  try{await window.FleboHomeSampleDraft.remove(owner,id,savedDraft.operationId);overlay.remove();void openSamplesReview(id);}
+  catch(error){if(feedback)feedback.textContent=error.message;}
+ });
+ async function commitReview(target){
+  const results=serializeHomeSampleResults(v.tests);
+  if(savedDraft&&(savedDraft.target!==target||JSON.stringify(savedDraft.results)!==JSON.stringify(results))){
+   throw new Error('Hay un envío anterior pendiente. Reintenta ese borrador sin modificarlo o descártalo y vuelve a revisar la ficha.');
+  }
+  if(!savedDraft){
+   if(!visitRevision||testRevisions.some(t=>!t.updated_at))throw new Error('No se verificó la revisión de las pruebas. Vuelve a abrir la ficha.');
+   const next={operationId:makeId(),visitRevision,testRevisions,results,target,labels:Object.fromEntries(v.tests.map(t=>[t.id,t.name]))};
+   await window.FleboHomeSampleDraft.save(owner,id,next);
+   savedDraft=next;
+  }
+  if(feedback)feedback.textContent='Guardado en este dispositivo · Pendiente de sincronizar';
+  discard.hidden=false;
+  const receipt=await sendHomeSampleDraft(id,owner,savedDraft);
+  if(receipt.pending)return false;
+  await window.FleboHomeSampleDraft.remove(owner,id,savedDraft.operationId).catch(()=>{});
+  savedDraft=null;
+  const current=visits.find(x=>x.id===id);
+  if(current&&!receipt.already_applied&&current.cloudUpdatedAt===visitRevision){
+   current.cloudUpdatedAt=receipt.visit_updated_at;current.cloudStatus=receipt.visit_status;
+   current.status=statusFromDb[receipt.visit_status]||current.status;
+   current.tests=v.tests.map(t=>({...t}));
+  }
+  if(target==='samples'){
+   selected=id;detailOpen=true;const dialog=document.querySelector('body > .hv-detail-backdrop .hv-detail-dialog');
+   if(dialog)delete dialog.dataset.hvTrackingSignature;
+  }
+  scheduleCloudVisitsRefresh();render();
+  return receipt;
+ }
+ describeDraft();
  const updateCount=()=>refresh();
  overlay.addEventListener('change',e=>{if(reviewSaving)return;const sel=e.target.closest('[data-test-status]');if(!sel)return;const t=v.tests[Number(sel.dataset.testStatus)];if(t)setReviewTestResult(t,sel.value);updateCount()});
  overlay.addEventListener('input',e=>{if(reviewSaving)return;const field=e.target.closest('[data-review-note]');if(field){const t=v.tests[Number(field.dataset.reviewNote)];if(t&&t.status==='No tomada')t.notes=field.value;}});
@@ -1071,22 +1165,23 @@ async function openSamplesReview(id,closedReason=null){
   if(e.target.closest('[data-mark-all-taken]')){if(closedReason)return;markPendingReviewTests(v.tests);refresh();return}
   if(e.target.closest('[data-save-corrections]')){
    if(closedReason)return;
-   const button=overlay.querySelector('[data-save-corrections]');if(!cloud.ready){say('Conecta la agenda antes de guardar las correcciones.');return}
-   button.disabled=true;const label=button.textContent;button.textContent='Guardando…';
-   try{const current=visits.find(x=>x.id===id);if(!current||current.status!=='En domicilio'){say('El domicilio cambió de estado. Actualiza la agenda.');return}if(!await save({...current,tests:v.tests},{testsFirst:true}))return;const updated=visits.find(x=>x.id===id);if(updated)updated.tests=v.tests.map(t=>({...t}));say('Correcciones guardadas. Las pruebas retiradas y las nuevas pruebas quedaron registradas.');}
-   finally{button.disabled=false;button.textContent=label}
+   const button=overlay.querySelector('[data-save-corrections]');
+   reviewSaving=true;button.disabled=true;const label=button.textContent;button.textContent='Guardando…';
+   try{if(await commitReview('corrections')){overlay.remove();say('Correcciones guardadas. Todavía no se registraron las muestras.');void openSamplesReview(id);}}
+   catch(error){if(feedback)feedback.textContent=(savedDraft?'Se conservó el borrador. ':'')+(error?.message||'No se confirmó el guardado.');}
+   finally{reviewSaving=false;button.disabled=false;button.textContent=label}
    return;
   }
   if(e.target.closest('[data-review-confirm]')){
    const feedback=overlay.querySelector('[data-review-feedback]');if(feedback)feedback.textContent='';const c=counts();if(!c.taken&&!c.notTaken&&!c.pending){say('No hay pruebas activas para confirmar.');return}
    reviewSaving=true;const button=overlay.querySelector('[data-review-confirm]');const controls=[...overlay.querySelectorAll('button,input,select,textarea')].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);button.textContent='Guardando…';button.setAttribute('aria-busy','true');
- try{if(closedReason){await saveClosedSampleReview(id,originalTests,v.tests,closedReason,correctionEventId);overlay.remove();say('Resultados corregidos. Se conserva el domicilio finalizado.');return;}if(await changeStatus(id,'Muestras tomadas',true,v.tests)){
+ try{if(closedReason){await saveClosedSampleReview(id,originalTests,v.tests,closedReason,correctionEventId);overlay.remove();say('Resultados corregidos. Se conserva el domicilio finalizado.');return;}const receipt=await commitReview('samples');if(receipt){
   overlay.remove();
   const detail=document.querySelector('body > .hv-detail-backdrop');const trigger=detail?.querySelector('[data-hv-track-action-trigger]');const menu=detail?.querySelector('.hv-track-action-list');if(menu&&trigger){menu.hidden=false;trigger.setAttribute('aria-expanded','true');}
   const finalButton=Array.from(detail?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Finalizar domicilio');if(finalButton)finalButton.scrollIntoView({block:'nearest'});
-  say('Muestras guardadas. Ya puedes finalizar el domicilio.');
- }else if(feedback)feedback.textContent='No se confirmó el guardado. '+(save.lastError||'Actualiza la agenda o verifica tu conexión y reintenta.');}
- catch(error){if(feedback)feedback.textContent='No se pudo confirmar: '+(error?.message||'Error de conexión');}
+  say(receipt.visit_status==='samples_taken'?'Muestras guardadas. Ya puedes finalizar el domicilio.':'El envío ya estaba confirmado; la agenda mostrará el estado actual.');
+ }}
+ catch(error){if(feedback)feedback.textContent=(savedDraft?'Se conservó el borrador. ':'No se pudo guardar el borrador; conserva esta ventana. ')+(error?.message||'Error de conexión');}
  finally{reviewSaving=false;controls.forEach(([el,disabled])=>el.disabled=disabled);button.textContent='Confirmar y guardar';button.removeAttribute('aria-busy');if(overlay.isConnected)refresh()}
   }
  });
@@ -2386,7 +2481,10 @@ const portalAssignmentOverlay=()=>{
  }
 };
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='hvActivatePush')activatePush();if(e.target&&e.target.id==='hvTestPush')testPushInBackground()});
-window.addEventListener('flebo:auth-changed',()=>{refreshHomeTodayPreview();connectCloud()});
+window.addEventListener('flebo:auth-changed',()=>{
+ const review=$('hvSamplesReview');if(review&&review.dataset.sampleSession!==homeActorKey(verifiedHomeVisitActor()))review.remove();
+ refreshHomeTodayPreview();connectCloud();
+});
 window.addEventListener('flebo:cloud-sync-ready',paintHomeTodayPreview);
 document.addEventListener('click',event=>{
  const action=event.target.closest?.('[data-hv-retry-draft]');
