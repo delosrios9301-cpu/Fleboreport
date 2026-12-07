@@ -907,7 +907,7 @@ test('la sincronización consulta primero la revisión y solo descarga el estado
   assert.ok(cloudSync.includes('Solo ante un conflicto se descarga el estado completo'));
   const syncStart=cloudSync.indexOf('async function syncLocal(options){');
   const syncEnd=cloudSync.indexOf('function schedule(){',syncStart);
-  assert.ok(cloudSync.slice(syncStart,syncEnd).includes('const remoteMeta=await fetchRemoteMeta()'));
+  assert.ok(cloudSync.slice(syncStart,syncEnd).includes('const remoteMeta=startupBaseline||await fetchRemoteMeta()'));
   assert.ok(cloudSync.includes("syncLocal=(options)=>engine.measure('sync.save',()=>rawSyncLocal(options));"));
 });
 

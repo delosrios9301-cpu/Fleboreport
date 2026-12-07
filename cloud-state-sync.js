@@ -10,6 +10,7 @@ const CLINICAL_DB_RECORD_KEYS=['clinicalSamples','clinicalSampleHistory','clinic
 const CLINICAL_DB_SYNC_KEYS=['_clinicalCloudSyncCursor','_clinicalCloudSyncWorkspace','_clinicalCloudSyncUser','_clinicalCloudSyncRole'];
 let client=null,workspaceId=null,userId=null,role=null,revision=0,lastHash='',channel=null,ready=false,writable=false,stateSyncAllowed=false,busy=false,dirtyAgain=false,pendingLocalChanges=false,saveRetryCount=0,timer=null,pollTimer=null,started=false;
 let baselineState=null,baselineRevision=null,baselineWorkspaceId=null;
+let baselineDeferred=false,localSaveGeneration=0;
 let partialWrites=0,fullWrites=0,unchangedWrites=0;
 let moduleRevisions=null,modularReads=0,modularWrites=0,modularReadFallbacks=0;
 function moduleForKey(key){
@@ -35,7 +36,7 @@ function announceReady(){if(document.body)document.body.classList.add('flebo-clo
 function app(){return window.FleboAppState&&window.FleboAppState.get?window.FleboAppState.get():null}
 function stripLegacyAudit(s){const out=Object.assign({},s||{});delete out.auditLog;return out}
 function meta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(_){return{}}}
-function saveMeta(hash,rev,resetEpoch){const old=meta();localStorage.setItem(META_KEY,JSON.stringify({workspaceId,userId,revision:rev,hash,syncedAt:new Date().toISOString(),resetEpoch:resetEpoch===undefined?(old.resetEpoch||null):resetEpoch}));revision=rev;lastHash=hash}
+function saveMeta(hash,rev,resetEpoch){const old=meta();localStorage.setItem(META_KEY,JSON.stringify({workspaceId,userId,revision:rev,hash,cacheRole:window.FleboAuth?.accessVerified===true?role:null,syncedAt:new Date().toISOString(),resetEpoch:resetEpoch===undefined?(old.resetEpoch||null):resetEpoch}));revision=rev;lastHash=hash}
 function backupResetLocalState(state,epoch){if(!meaningful(state))return false;const key='fleboReport.resetBackup.'+workspaceId+'.'+epoch;try{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({savedAt:new Date().toISOString(),workspaceId,resetEpoch:epoch,state}));return true}catch(e){throw new Error('No se pudo respaldar el estado local anterior al restablecimiento. Libera espacio del navegador e inténtalo de nuevo.')}}
 function backupUnlinkedLocalState(state,workspace){if(!meaningful(state))return false;const key='fleboReport.unlinkedLocalBackup.'+workspace;try{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({savedAt:new Date().toISOString(),workspaceId:workspace,state:state}));return true}catch(e){throw new Error('No se pudo respaldar el estado local previo. No se modificaron los datos; libera espacio del navegador e inténtalo de nuevo.')}}
 function meaningful(s){
@@ -293,7 +294,7 @@ async function fetchRemote(){
   moduleRevisions=null;modularReadFallbacks++;
   remote=await engine.measure('cloud.download',()=>rpcRow('get_workspace_shared_app_state',{p_workspace_id:workspaceId}));
  }
- if(remote&&remote.state)rememberRemoteBaseline(remote.state,remote.revision);
+ if(remote&&remote.state){rememberRemoteBaseline(remote.state,remote.revision);baselineDeferred=false;}
  return remote;
 }
 async function fetchRemoteDelta(sinceRevision){
@@ -386,6 +387,38 @@ async function publishMerged(local,remote,expected){
  }
  throw new Error('Hay cambios simultáneos desde otro dispositivo. Se conservaron los datos locales; vuelve a sincronizar en unos segundos.');
 }
+function warmStartupMetadataMatches(cached,remote,hash){
+ return !!(remote
+  &&Number.isInteger(remote.revision)&&remote.revision>0
+  &&cached.revision===remote.revision
+  &&(cached.resetEpoch||null)===(remote.reset_epoch||null)
+  &&hash===cached.hash);
+}
+function canCheckWarmStartup(cached,local){
+ // Solo una sesión administrativa que acaba de confirmar permisos. Los
+ // demás roles siguen recibiendo la proyección completa del servidor.
+ return !ready&&role==='admin'&&window.FleboAuth?.accessVerified===true
+  &&cached.cacheRole==='admin'&&cached.userId===userId&&cached.workspaceId===workspaceId
+  &&Number.isInteger(cached.revision)&&cached.revision>0
+  &&/^[a-f0-9]{64}$/.test(cached.hash||'')&&meaningful(local)
+  &&!(Array.isArray(local.auditLog)&&local.auditLog.length)
+  &&!dirtyAgain;
+}
+async function readWarmStartup(local){
+ // Sólo lectura: la huella y la revisión deben coincidir. El timeout/error
+ // vuelve a la descarga normal, sin anunciar una copia no verificada.
+ const request=fetchRemoteMeta();
+ let timer;
+ try{
+  return await Promise.race([
+   Promise.all([request,hashState(local)]),
+   new Promise(resolve=>{timer=setTimeout(()=>resolve([null,null]),850)})
+  ]);
+ }catch(error){
+  console.warn('[FleboReport Sync] Inicio rápido no disponible; se usará la carga completa.',error);
+  return [null,null];
+ }finally{clearTimeout(timer)}
+}
 function runPending(){if(!ready)return;if(!writable){dirtyAgain=false;pendingLocalChanges=false;return}if(dirtyAgain||pendingLocalChanges){dirtyAgain=false;pendingLocalChanges=false;engine.schedule('cloud-save',syncLocal,450)}}
 async function connect(){
  if(busy)return;busy=true;
@@ -395,7 +428,7 @@ async function connect(){
   const user=window.FleboAuth.user,membership=window.FleboAuth.membership;
   if(!user||!membership||membership.active!==true){ready=false;stateSyncAllowed=false;workspaceId=null;status('Inicia sesión para sincronizar los datos.');return}
   if(user.id!==userId||membership.workspace_id!==workspaceId){
-   baselineState=null;baselineRevision=null;baselineWorkspaceId=null;moduleRevisions=null;
+   baselineState=null;baselineRevision=null;baselineWorkspaceId=null;baselineDeferred=false;moduleRevisions=null;
   }
   userId=user.id;workspaceId=membership.workspace_id;role=membership.role;writable=['admin','clinician','reception'].includes(role);stateSyncAllowed=['admin','clinician','reception','viewer'].includes(role);
   // Los flebotomistas trabajan con módulos y tablas relacionales asignadas; no usan el estado JSON legado por usuario.
@@ -409,6 +442,27 @@ async function connect(){
   // proyección autorizada impide presentar expedientes fuera de sus permisos.
   if(role==='viewer')applyCloudState(window.FleboAppState.empty(),true);
   let local=app()||{},m=meta();
+  if(canCheckWarmStartup(m,local)){
+   const bootUser=userId,bootWorkspace=workspaceId,bootGeneration=localSaveGeneration;
+   const [remoteMeta,localHash]=await readWarmStartup(local);
+   const auth=window.FleboAuth;
+   // Una respuesta de la sesión anterior jamás puede desbloquear la nueva.
+   if(auth?.user?.id!==bootUser||auth?.membership?.workspace_id!==bootWorkspace
+    ||auth?.membership?.role!=='admin'||auth?.accessVerified!==true){
+    if(auth?.user?.id&&auth?.membership?.active===true)queueMicrotask(()=>connect());
+    return;
+   }
+   if(local===app()&&bootGeneration===localSaveGeneration&&!dirtyAgain&&warmStartupMetadataMatches(m,remoteMeta,localHash)){
+    revision=remoteMeta.revision;lastHash=localHash;
+    // Una notificación local previa sin cambios de huella no exige reescritura.
+    pendingLocalChanges=false;
+    // No inventar una base a partir del caché. Rehidratar desde el servidor
+    // antes de la primera escritura para conservar el parche y el CAS.
+    baselineDeferred=!baselineState||baselineWorkspaceId!==workspaceId||baselineRevision!==revision;
+    ready=true;announceReady();status('Sincronizado con la nube · versión '+revision);subscribe();return;
+   }
+   local=app()||{};m=meta();
+  }
   const normalizedLocal=normalizePatientState(local);
   if(JSON.stringify(normalizedLocal.patients||[])!==JSON.stringify(local.patients||[])||JSON.stringify(normalizedLocal.journeyEntries||[])!==JSON.stringify(local.journeyEntries||[])){local=normalizedLocal;applyCloudState(local);local=app()||local}
   if(Array.isArray(local.catalog)){const cleaned=dedupeCatalog(local.catalog);if(cleaned.length!==local.catalog.length){local=Object.assign({},local,{catalog:cleaned});applyCloudState(local)}}
@@ -431,7 +485,10 @@ async function connect(){
   if(remote){
    const sameSession=m.workspaceId===workspaceId&&m.userId===userId;
    if(sameSession&&m.hash===localHash){
-    if(remote.revision!==m.revision){applyCloudState(remote.state);const h=await hashState(app()||remote.state);saveMeta(h,remote.revision,remote.reset_epoch||null)}
+    // La primera apertura de la nueva versión confirma la base completa.
+    // Un cambio de rol no reutiliza una proyección anterior aunque coincida la revisión.
+    const verifyRole=window.FleboAuth?.accessVerified===true&&(m.cacheRole?m.cacheRole!==role:role==='admin');
+    if(remote.revision!==m.revision||verifyRole){applyCloudState(remote.state);const h=await hashState(app()||remote.state);saveMeta(h,remote.revision,remote.reset_epoch||null)}
     else{revision=remote.revision;lastHash=localHash}
    }else if(!sameSession){
     const backedUp=backupUnlinkedLocalState(local,workspaceId);
@@ -550,8 +607,17 @@ async function syncLocal(options){
   if(Array.isArray(local.catalog)){const cleaned=dedupeCatalog(local.catalog);if(cleaned.length!==local.catalog.length){local=Object.assign({},local,{catalog:cleaned});applyCloudState(local)}}
   const localHash=await hashState(local),m=meta();
   if(!forceVerify&&m.workspaceId===workspaceId&&m.userId===userId&&m.hash===localHash){status('Sincronizado con la nube · versión '+revision);return true}
-  // La consulta ligera evita descargar el estado completo antes de cada guardado.
-  const remoteMeta=await fetchRemoteMeta();
+  // Después de abrir desde caché verificado, la primera edición recupera la
+  // base real del servidor antes de calcular parches. Sin base, no escribe.
+  const deferredActor=baselineDeferred?{userId,workspaceId}:null;
+  const startupBaseline=deferredActor?await fetchRemote():null;
+  if(deferredActor){
+   const auth=window.FleboAuth;
+   if(auth?.user?.id!==deferredActor.userId||auth?.membership?.workspace_id!==deferredActor.workspaceId
+    ||auth?.membership?.role!=='admin'||auth?.accessVerified!==true)return false;
+  }
+  if(baselineDeferred)throw new Error('No se pudo recuperar la revisión confirmada; no se envió ningún cambio.');
+  const remoteMeta=startupBaseline||await fetchRemoteMeta();
   if(remoteMeta&&remoteMeta.reset_epoch&&(remoteMeta.reset_epoch!==(m.resetEpoch||null))){
    const remote=await fetchRemote();if(!remote)throw new Error('No se pudo recuperar el restablecimiento desde la nube.');await persistLegacyAuditEvents(remote.state&&remote.state.auditLog||[]);
    backupResetLocalState(local,remote.reset_epoch);applyCloudState(remote.state);const resetHash=await hashState(app()||{});saveMeta(resetHash,remote.revision,remote.reset_epoch);status('Restablecimiento aplicado; se descartaron los datos locales antiguos de la sincronización.');return;
@@ -561,7 +627,7 @@ async function syncLocal(options){
    if(!result.saved)throw new Error('No se pudo crear la copia en la nube.');
    revision=result.revision;saveMeta(localHash,revision,null);
   }else if(remoteMeta.revision!==revision){
-   const remote=await fetchRemote();if(!remote)throw new Error('No se pudo recuperar la versión más reciente de la nube.');await persistLegacyAuditEvents(remote.state&&remote.state.auditLog||[]);
+   const remote=startupBaseline||await fetchRemote();if(!remote)throw new Error('No se pudo recuperar la versión más reciente de la nube.');await persistLegacyAuditEvents(remote.state&&remote.state.auditLog||[]);
    if(remote.reset_epoch&&(remote.reset_epoch!==(m.resetEpoch||null))){backupResetLocalState(local,remote.reset_epoch);applyCloudState(remote.state);const resetHash=await hashState(app()||{});saveMeta(resetHash,remote.revision,remote.reset_epoch);return;}
    const merged=mergeState(remote.state,local);
    const result=await writeRemote(merged,remote.revision);
@@ -606,6 +672,7 @@ async function syncLocal(options){
  }finally{busy=false;runPending()}
 }
 function schedule(){
+ localSaveGeneration++;
  if(!ready){pendingLocalChanges=true;status('Cambio pendiente: esperando conexión segura con la nube.');return}
  if(!writable)return;
  pendingLocalChanges=true;
