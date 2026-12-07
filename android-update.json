@@ -1,8 +1,8 @@
 {
-  "versionCode": 37,
-  "versionName": "2.26",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.26",
-  "notes": "Clínica Clara, panel Push reparado y carga de indicadores bajo demanda.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.26/FleboReport-2.26.apk",
-  "sha256": "ddda7751acb0067467591218d84698ff0cd346df30386d3bf4ebf4cd24bffd80"
+  "versionCode": 38,
+  "versionName": "2.27",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.27",
+  "notes": "Mesa de trabajo con bandeja unificada, diseño neutro y atajos por tarea.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.27/FleboReport-2.27.apk",
+  "sha256": "a92acf5273ba2b5b0340ddac0f4bf94b36467a8c0bf8ec1e8cca7f97d7d20273"
 }
