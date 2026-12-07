@@ -129,7 +129,7 @@ test('Buscar prueba funciona sin acentos y con listado limitado a 70 tarjetas',(
  assert.match(html,/let catalogListLimit=70/);
  assert.match(html,/function showMoreCatalog\(\)\{catalogListLimit\+=70;renderCatalog\(\);\}/);
  assert.match(html,/catalog-search-more/);
- assert.match(html,/if\(settings&&detailsChanged\)settings\.innerHTML/);
+ assert.match(html,/if\(adminViewActive&&settings\)[\s\S]*?ordered\.slice\(0,catalogAdminLimit\)/);
  assert.match(html,/oninput="queueCatalogSearch\(\)"/);
  assert.match(html,/function catalogSearchMatches\(t,term\)/);
  assert.match(html,/'tp':\['tiempo de protrombina'/);
