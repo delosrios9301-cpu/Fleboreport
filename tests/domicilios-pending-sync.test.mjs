@@ -10,7 +10,7 @@ const invitation={id:'12345678-1234-4123-8123-123456789abc',assignedUserId:'self
 async function refresh({role='admin',visits=[],query='',changes=[],details=[],previews=[]}){
  const chain={select(){return this},eq(){return this},gt(){return this},order(){return this}};
  const ctx={visits,cloud:{role,user:{id:'self'},client:{from:()=>chain}},homeVisitSyncCursor:17,
-  homeVisitCacheActive:false,ensureHomeVisitCursorFresh:async()=>{},saveHomeVisitCache:()=>{},
+  homeVisitCacheActive:false,ensureHomeVisitCursorFresh:async()=>{},saveHomeVisitCache:()=>{},paintHomeTodayPreview:()=>{},
   fetchAllPages:async()=>changes,fetchInvitationPreviewRows:async()=>previews,dbVisit:v=>v,
   fetchHomeVisitRows:async ids=>{ctx.requestedIds=Array.from(ids);return details},
   asUuid:v=>v,URL,URLSearchParams,location:new URL('https://example.test/'+query),

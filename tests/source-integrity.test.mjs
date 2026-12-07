@@ -887,7 +887,7 @@ test('los resultados del catálogo de domicilios mantienen el texto horizontal e
 test('al aceptar un domicilio se cierra el cuadro flotante y se desbloquea la vista de campo', () => {
   // Con el guardado optimizado el éxito se evalúa una vez y nunca se
   // presenta la aceptación como confirmada hasta recibir respuesta de nube.
-  assert.match(domicilios, /const saved=await save\(v,\{skipTests:next!=='Muestras tomadas',testsFirst:\['Muestras tomadas','Finalizado'\]\.includes\(next\)\}\)/);
+  assert.match(domicilios, /const saved=await save\(v,\{skipTests:next!=='Muestras tomadas',testsFirst:\['Muestras tomadas','Finalizado'\]\.includes\(next\),\.\.\.\(fieldMove\?\{expectedFieldStatus:prev\}:\{\}\)\}\)/);
   assert.match(domicilios, /if\(saved\)\{[\s\S]*?if\(next==='Aceptado'\|\|next==='Rechazado'\)\{closeAssignmentOverlays\(\);dismissedInvitationId=id;const current=visits\.find\(x=>x\.id===id\)\|\|v;current\.status=next;current\.assignmentStatus=next==='Aceptado'\?'accepted':'rejected';/);
   assert.match(domicilios, /if\(!technicianResponse&&\!staffReassignment&&\!options\.skipTests\)/);
   assert.match(domicilios, /pendingVisitTransitions\.has\(id\)/);
@@ -1558,7 +1558,7 @@ test('La sincronización del catálogo se reintenta tras modificaciones concurre
 
 test('confirmar y guardar verifica resultados antes de avanzar y no cierra ante un fallo', async () => {
   assert.match(domicilios, /data-review-confirm>Confirmar y guardar<\/button>/);
-  assert.match(domicilios, /if\(await changeStatus\(id,'Muestras tomadas',true,v.tests\)\)\{\s*overlay.remove\(\)/);
+  assert.match(domicilios, /const receipt=await commitReview\('samples'\);if\(receipt\)\{\s*overlay.remove\(\)/);
   const persist=domicilios.slice(domicilios.indexOf('async function persistVisit'),domicilios.indexOf('async function save(v,'));
   const verifyStart=persist.indexOf("const check=await c.from('home_visit_tests')");
   const deferredWrite=persist.indexOf('await writeVisit();',verifyStart);
@@ -1688,7 +1688,7 @@ test('reapertura visible y deslizamiento con permisos: no expone registros archi
 test('fichas táctiles compactas muestran acciones independientes y PC sin duplicados',()=>{
  const source=domicilios.slice(domicilios.indexOf('function hvReferenceVisitCard'),domicilios.indexOf('function enhanceReferenceVisitLayout'));
  let touch=true,edit=true,open=true,del=true;
- const card=new Function('isTouchSwipeMode','canEditVisit','canOpenVisitEditor','canArchiveVisit','canAssignUnassignedVisit','hvReferenceStatus','priorityDb','esc','dateLabel','hvReferenceHour','priorityLabel',source+';return hvReferenceVisitCard')(()=>touch,()=>edit,()=>open,()=>del,()=>false,()=>['Aceptado','accepted'],()=> 'normal',String,String,String,String);
+ const card=new Function('isTouchSwipeMode','canEditVisit','canOpenVisitEditor','canArchiveVisit','canAssignUnassignedVisit','hvReferenceStatus','priorityDb','esc','dateLabel','hvReferenceHour','priorityLabel','isMyAssignedDomicile',source+';return hvReferenceVisitCard')(()=>touch,()=>edit,()=>open,()=>del,()=>false,()=>['Aceptado','accepted'],()=> 'normal',String,String,String,String,()=>false);
  const v={id:'demo',patientName:'Paciente ficticio',status:'Aceptado',tests:[],scheduledDate:'2026-11-24',scheduledTime:'10:00'};
  let markup=card(v,false);
  assert.match(markup,/hv-swipe-edit-rail/);assert.match(markup,/Corregir fecha y hora/);assert.match(markup,/Reabrir domicilio/);assert.match(markup,/data-hv-archive/);assert.doesNotMatch(markup,/hv-ref-manage/);

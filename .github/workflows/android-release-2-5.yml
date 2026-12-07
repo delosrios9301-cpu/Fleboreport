@@ -1,4 +1,4 @@
-name: Publicar TALCSYS Lab Android 2.24
+name: Publicar TALCSYS Lab Android 2.25
 on:
   workflow_dispatch:
   push:
@@ -90,45 +90,45 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
           test -s app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk ../TALCSYS-Lab-2.24.apk
+          cp app/build/outputs/apk/release/app-release.apk ../TALCSYS-Lab-2.25.apk
       - name: Verificar misma firma que Android 2.5
         run: |
           set -euo pipefail
-          APK="TALCSYS-Lab-2.24.apk"
+          APK="TALCSYS-Lab-2.25.apk"
           TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/talcsys-2.24-cert.txt"
-          CERT="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]{64}).*/\1/p' "$RUNNER_TEMP/talcsys-2.24-cert.txt" | head -1 | tr 'A-F' 'a-f')"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/talcsys-2.25-cert.txt"
+          CERT="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]{64}).*/\1/p' "$RUNNER_TEMP/talcsys-2.25-cert.txt" | head -1 | tr 'A-F' 'a-f')"
           test -n "$CERT" && test "$CERT" = "$ORIGINAL_CERT_SHA256" || { echo "::error::Certificado distinto a TALCSYS Lab 2.5"; exit 1; }
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/talcsys-badging.txt"
           grep -F "name='com.fleboreport.app'" "$RUNNER_TEMP/talcsys-badging.txt"
-          grep -F "versionCode='35'" "$RUNNER_TEMP/talcsys-badging.txt"
-          grep -F "versionName='2.24'" "$RUNNER_TEMP/talcsys-badging.txt"
+          grep -F "versionCode='36'" "$RUNNER_TEMP/talcsys-badging.txt"
+          grep -F "versionName='2.25'" "$RUNNER_TEMP/talcsys-badging.txt"
           # Comparar también con el APK anterior que el usuario tiene instalado.
-          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/android-v2.23/FleboReport-2.23.apk" -o "$RUNNER_TEMP/talcsys-baseline.apk"
+          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/android-v2.24/FleboReport-2.24.apk" -o "$RUNNER_TEMP/talcsys-baseline.apk"
           "$TOOLS/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/talcsys-baseline.apk" > "$RUNNER_TEMP/talcsys-baseline-cert.txt"
           PREV_CERT="$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]{64}).*/\1/p' "$RUNNER_TEMP/talcsys-baseline-cert.txt" | head -1 | tr 'A-F' 'a-f')"
           test "$PREV_CERT" = "$CERT"
           "$TOOLS/aapt" dump badging "$RUNNER_TEMP/talcsys-baseline.apk" > "$RUNNER_TEMP/talcsys-baseline-badging.txt"
-          grep -F "name='com.fleboreport.app' versionCode='34' versionName='2.23'" "$RUNNER_TEMP/talcsys-baseline-badging.txt"
-          echo "Mismo paquete y firma de Android 2.23; código superior en 2.24."
-      - name: Publicar versión 2.24
+          grep -F "name='com.fleboreport.app' versionCode='35' versionName='2.24'" "$RUNNER_TEMP/talcsys-baseline-badging.txt"
+          echo "Mismo paquete y firma de Android 2.24; código superior en 2.25."
+      - name: Publicar versión 2.25
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Conservar el alias histórico y no reemplazar archivos de una versión publicada.
-          cp TALCSYS-Lab-2.24.apk FleboReport-2.24.apk
-          gh release create android-v2.24 FleboReport-2.24.apk TALCSYS-Lab-2.24.apk --target "$GITHUB_SHA" --title 'TALCSYS Lab Android 2.24' --notes 'Reapertura más rápida con sesión administrativa y datos sin cambios. APK con firma original.'
+          cp TALCSYS-Lab-2.25.apk FleboReport-2.25.apk
+          gh release create android-v2.25 FleboReport-2.25.apk TALCSYS-Lab-2.25.apk --target "$GITHUB_SHA" --title 'TALCSYS Lab Android 2.25' --notes 'Agenda prioritaria de hoy, borradores de campo y guardado seguro de muestras. APK con firma original.'
       - name: Verificar publicación y actualizar aviso Android
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # El enlace del manifiesto usa el alias compatible con APK 2.7.
-          ASSET="FleboReport-2.24.apk"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/android-v2.24/${ASSET}"
-          gh release view android-v2.24 --json assets --jq '.assets[].name' | grep -Fx "$ASSET"
-          gh release view android-v2.24 --json assets --jq '.assets[].name' | grep -Fx "TALCSYS-Lab-2.24.apk"
+          ASSET="FleboReport-2.25.apk"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/android-v2.25/${ASSET}"
+          gh release view android-v2.25 --json assets --jq '.assets[].name' | grep -Fx "$ASSET"
+          gh release view android-v2.25 --json assets --jq '.assets[].name' | grep -Fx "TALCSYS-Lab-2.25.apk"
           curl --fail --location --silent --show-error --output "$RUNNER_TEMP/published.apk" "$URL"
           cmp "$ASSET" "$RUNNER_TEMP/published.apk"
           SHA="$(sha256sum "$ASSET" | cut -d' ' -f1)"
@@ -145,10 +145,10 @@ jobs:
           from pathlib import Path
           p = Path("android-update.json")
           data = {
-              "versionCode": 35,
-              "versionName": "2.24",
-              "releasePage": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/android-v2.24",
-              "notes": "Reapertura más rápida con cuenta administrativa y datos verificados sin cambios.",
+              "versionCode": 36,
+              "versionName": "2.25",
+              "releasePage": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/android-v2.25",
+              "notes": "Domicilios de hoy antes de la carga completa y registro de muestras con borrador cifrado.",
               "apkUrl": os.environ["URL"],
               "sha256": os.environ["SHA"]
           }
@@ -159,9 +159,9 @@ jobs:
               echo "El aviso Android ya está actualizado."
               exit 0
             fi
-            git commit -m "Publicar aviso Android 2.24 tras verificar APK firmado"
+            git commit -m "Publicar aviso Android 2.25 tras verificar APK firmado"
             if git push origin HEAD:main; then
-              echo "Aviso Android 2.24 publicado correctamente."
+              echo "Aviso Android 2.25 publicado correctamente."
               exit 0
             fi
             sleep 3
