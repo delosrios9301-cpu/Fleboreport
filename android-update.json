@@ -1,8 +1,8 @@
 {
-  "versionCode": 34,
-  "versionName": "2.23",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.23",
-  "notes": "Respuesta más rápida en Catálogo, Jornada y Domicilios.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.23/FleboReport-2.23.apk",
-  "sha256": "07e6e198bc9d327d9d456862a15507f1e326e703930ac05e425221f3cf5d48ae"
+  "versionCode": 35,
+  "versionName": "2.24",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.24",
+  "notes": "Reapertura más rápida con cuenta administrativa y datos verificados sin cambios.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.24/FleboReport-2.24.apk",
+  "sha256": "c9d2d541188668c33b1f36fddea9066c8df2387ff9e0ddc28e9f09b7e2e4a0ab"
 }
