@@ -19,7 +19,7 @@
   };
   // Variante C: cuatro accesos fijos; Pacientes sigue disponible en «Más».
   const dockItems = [
-    ['home','Inicio'],['journey','Jornada'],['domicilios','Domicilios'],['more','Más']
+    ['home','Inicio'],['domicilios','Domicilios'],['journey','Jornada'],['more','Más']
   ];
   const $ = (selector, root) => (root || document).querySelector(selector);
   function navSource(key) {
