@@ -2,6 +2,7 @@
 (function(){
  'use strict';
  var busy=new Set();
+ window.addEventListener('flebo:auth-changed',()=>document.getElementById('clinicalProcessingModal')?.remove());
  var labels={
   REGISTRADO:'Registrada',
   EN_REVISION:'En revisión',
@@ -96,6 +97,8 @@
    else if(st==='PROCESANDO')action='<button class="btn primary" onclick="completeClinicalSampleProcessing(\''+esc(x.id)+'\')">Pasar a almacenamiento temporal</button>';
    else if(st==='ALMACENAMIENTO_TEMPORAL')action='<button class="btn primary" onclick="finalizeClinicalSampleStorage(\''+esc(x.id)+'\')">Marcar definitivo</button>';
    else action='<span class="clinical-status">Proceso finalizado</span>';
+   if(st==='PROCESANDO'&&window.fleboCan?.('processing','edit'))
+    action+='<button class="btn" data-clinical-criovials="true" data-allow-view="true" onclick="openClinicalProcessingModal(\''+esc(x.id)+'\')">Registrar crioviales</button>';
    var canDeleteSample=!!(window.FleboAuth&&window.FleboAuth.membership&&window.FleboAuth.membership.role==='admin');
    if(canDeleteSample)action+='<button class="btn danger" onclick="deleteClinicalSample(\''+esc(x.id)+'\')">Eliminar sujeto</button>';
    var aliquotInfo='<strong>Principales:</strong> '+esc(x.primaryAliquots==null?'—':x.primaryAliquots)+'<br><strong>Backup:</strong> '+esc(x.backupAliquots==null?'—':x.backupAliquots)+'<br><strong>Total:</strong> '+((Number(x.primaryAliquots)||0)+(Number(x.backupAliquots)||0));
@@ -159,7 +162,11 @@
  }
  // Ficha de inicio: esta versión es la autoridad final y lee siempre el estado vigente.
  window.openClinicalProcessingModal=function(id){
-  var appState=window.FleboAppState&&typeof window.FleboAppState.get==='function'?window.FleboAppState.get():null;
+  var appState=window.FleboAppState?.get?.()||{}, auth=window.FleboAuth;
+  if(!byId('view-clinical-processing')?.classList.contains('active')||auth?.accessVerified!==true||
+    !auth.user?.id||!auth.membership?.workspace_id||!auth.client||!window.fleboCan?.('processing','view'))return;
+  var sessionKey=()=>{var a=window.FleboAuth;return a?.accessVerified===true&&window.fleboCan?.('processing','view')?[a.user?.id,a.membership?.workspace_id,a.membership?.role].join('|'):''};
+  var key=sessionKey(), workspace=auth.membership.workspace_id;
   var samples=currentSamples();
   var sample=samples.find(function(x){return String(x.id)===String(id)||String(x.cloudId)===String(id)});
   if(!sample){if(typeof toast==='function')toast('No se encontró la muestra seleccionada. Actualiza la bandeja de procesamiento.');return}
@@ -179,8 +186,8 @@
   var overlay=document.createElement('div');overlay.id='clinicalProcessingModal';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','clinicalProcessingModalTitle');
   overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(7,28,44,.68);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;';
   var card=document.createElement('section');card.style.cssText='width:min(560px,100%);max-height:94dvh;overflow:auto;background:#fff;border:1px solid #dce8ee;border-radius:18px;box-shadow:0 24px 80px rgba(7,28,44,.32);padding:20px;color:#173d55;';
-  var title=document.createElement('h2');title.id='clinicalProcessingModalTitle';title.textContent=current==='PROCESANDO'?'Actualizar alícuotas del procesamiento':'Iniciar procesamiento';title.style.cssText='margin:0 0 5px;font-size:20px;';
-  var sub=document.createElement('p');sub.textContent=current==='PROCESANDO'?'Corrija o complete las cantidades de alícuotas ya iniciadas; la muestra seguirá en procesamiento.':'Complete las cantidades de alícuotas de esta muestra antes de iniciar.';sub.style.cssText='margin:0 0 16px;color:#718596;font-size:12px;';
+  var title=document.createElement('h2');title.id='clinicalProcessingModalTitle';title.textContent=current==='PROCESANDO'?'Actualizar crioviales':'Iniciar procesamiento';title.style.cssText='margin:0 0 5px;font-size:20px;';
+  var sub=document.createElement('p');sub.textContent='Indica cuántas alícuotas obtuviste. Registra el código y la cantidad de cada criovial. La ubicación se registra más adelante.';sub.style.cssText='margin:0 0 16px;color:#718596;font-size:12px;';
   var info=document.createElement('div');info.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;background:#f3f8fa;border:1px solid #dfebef;border-radius:12px;padding:13px;margin-bottom:16px;';
   function detail(label,val){var box=document.createElement('div');box.style.cssText='min-width:0;display:grid;gap:4px;';var l=document.createElement('small');l.textContent=label;l.style.cssText='color:#718896;font-size:10px;font-weight:700;';var v=document.createElement('strong');v.textContent=value(val);v.style.cssText='color:#173d55;font-size:12px;overflow-wrap:anywhere;';box.append(l,v);info.appendChild(box)}
   detail('Número de sujeto',sample.subjectCode||sample.subjectId);
@@ -190,46 +197,124 @@
   detail('Visita',sample.visit||visit.name);
   detail('Tipo de muestra',sample.sampleType||type.name);
   var form=document.createElement('div');form.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;';
-  function numberField(label,val,id){var wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:6px;color:#456276;font-size:11px;font-weight:750;';var caption=document.createElement('span');caption.textContent=label;var input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.inputMode='numeric';input.id=id;input.value=val==null?'':String(val);input.placeholder='0';input.style.cssText='width:100%;min-height:44px;border:1px solid #d6e3e9;border-radius:10px;padding:10px 12px;color:#173d55;background:#fff;font-size:14px;';wrap.append(caption,input);form.appendChild(wrap);return input}
+  function numberField(label,val,id){var wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:6px;color:#456276;font-size:11px;font-weight:750;';var caption=document.createElement('span');caption.textContent=label;var input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.step='1';input.inputMode='numeric';input.id=id;input.value=val==null?'':String(val);input.placeholder='0';input.style.cssText='width:100%;min-height:44px;border:1px solid #d6e3e9;border-radius:10px;padding:10px 12px;color:#173d55;background:#fff;font-size:14px;';wrap.append(caption,input);form.appendChild(wrap);return input}
   var primary=numberField('Alícuotas principales',sample.primaryAliquots,'clinicalPrimaryAliquots');
-  var backup=numberField('Alícuotas backup',sample.backupAliquots,'clinicalBackupAliquots');
-  var help=document.createElement('small');help.textContent='Si no se colectó ninguna alícuota backup, coloca 0. Debe registrarse al menos una alícuota en total.';help.style.cssText='display:block;margin:9px 0 14px;color:#718596;font-size:10px;line-height:1.45;';
+  var backup=numberField('Alícuotas de respaldo',sample.backupAliquots,'clinicalBackupAliquots');
+  var help=document.createElement('small');help.textContent='Si no obtuviste alícuotas de respaldo, déjalo en 0.';help.style.cssText='display:block;margin:9px 0 14px;color:#718596;font-size:10px;line-height:1.45;';
   var noteWrap=document.createElement('label');noteWrap.style.cssText='display:grid;gap:6px;color:#456276;font-size:11px;font-weight:750;';
   var noteLabel=document.createElement('span');noteLabel.textContent='Observaciones (opcional)';
-  var note=document.createElement('textarea');note.rows=3;note.placeholder='Escribe alguna observación del procesamiento…';note.value=sample.processingNotes||'';note.style.cssText='width:100%;border:1px solid #d6e3e9;border-radius:10px;padding:10px 12px;color:#173d55;background:#fff;font-size:12px;resize:vertical;';
+  var note=document.createElement('textarea');note.rows=3;note.placeholder='Escribe alguna observación del procesamiento…';note.value='';note.style.cssText='width:100%;border:1px solid #d6e3e9;border-radius:10px;padding:10px 12px;color:#173d55;background:#fff;font-size:12px;resize:vertical;';
   noteWrap.append(noteLabel,note);
   var error=document.createElement('p');error.style.cssText='display:none;margin:10px 0 0;padding:9px 11px;border-radius:9px;background:#fff0f0;color:#a8323c;font-size:11px;';
   var actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px;';
   var cancel=document.createElement('button');cancel.type='button';cancel.className='btn';cancel.textContent='Cancelar';cancel.onclick=function(){overlay.remove()};
   var saveButton=document.createElement('button');saveButton.type='button';saveButton.className='btn primary';saveButton.textContent=current==='PROCESANDO'?'Guardar cambios':'Guardar e iniciar procesamiento';
-  saveButton.onclick=async function(){
-   var p=primary.value.trim()===''?0:Number(primary.value),b=backup.value.trim()===''?0:Number(backup.value);
-   if(!Number.isInteger(p)||p<0||!Number.isInteger(b)||b<0){error.textContent='Las cantidades deben ser números enteros iguales o mayores que cero.';error.style.display='block';return}
-   if(p+b<1){error.textContent='Registra al menos una alícuota principal o backup.';error.style.display='block';return}
-   if(current!=='PENDIENTE_PROCESO'&&current!=='PROCESANDO'){error.textContent='Esta muestra no está en un estado que permita guardar alícuotas.';error.style.display='block';return}
-   saveButton.disabled=true;cancel.disabled=true;saveButton.textContent='Guardando…';error.style.display='none';
+  var done=false, saving=false, loaded=false, revision=null, captured=[], rows=new Map();
+  var details=document.createElement('section');details.id='clinicalCryovialDetails';details.style.cssText='display:grid;gap:9px;margin:0 0 16px;';
+  var captureStatus=document.createElement('p');captureStatus.setAttribute('role','status');captureStatus.style.cssText='margin:0;font-size:12px;color:#47647a;';
+  var fieldList=document.createElement('div');fieldList.style.cssText='display:grid;gap:8px;';
+  var live=()=>overlay.isConnected&&key===sessionKey();
+  var msg=(text)=>{error.textContent=text;error.style.display=text?'block':'none'};
+  error.setAttribute('role','alert');
+  function labeled(text, input){
+   var l=document.createElement('label'),span=document.createElement('span');span.textContent=text;
+   l.style.cssText='min-width:0;display:grid;gap:4px;color:#294b68;font-size:11px;font-weight:700;';
+   input.setAttribute('aria-label',text);
+   input.style.cssText='box-sizing:border-box;min-width:0;width:100%;min-height:44px;border:1px solid #c8d5e6;border-radius:8px;padding:6px 8px;background:#fff;color:#173d55;font-size:16px;';
+   l.append(span,input);return l;
+  }
+  function build(kind,i){
+   var key=kind+':'+i, group=rows.get(key);if(group)return group;
+   var stored=captured.filter(v=>v.kind===kind)[i],caption=(kind==='primary'?'Principal':'Respaldo')+' '+(i+1);
+   var wrap=document.createElement('fieldset');wrap.style.cssText='min-width:0;margin:0;border:1px solid #dce3f0;border-radius:12px;padding:9px;background:#f7f8fe;';
+   var legend=document.createElement('legend');legend.textContent=caption;legend.style.cssText='font-weight:750;font-size:13px;color:#2b4678;';
+   var code=document.createElement('input');code.type='text';code.autocomplete='off';code.spellcheck=false;code.autocapitalize='characters';code.maxLength=64;code.placeholder='Ej. CR-001';code.value=stored?.code||'';code.readOnly=!!stored;
+   var amount=document.createElement('input');amount.type='text';amount.inputMode='decimal';amount.autocomplete='off';amount.maxLength=13;amount.placeholder='Ej. 0,5';amount.value=stored?.amount||'';
+   var unit=document.createElement('select');
+   for(var data of [['','Elegir'],['mL','mL'],['g','g']]){var option=document.createElement('option');option.value=data[0];option.textContent=data[1];unit.append(option)}
+   unit.value=stored?.unit||'';
+   var grid=document.createElement('div');grid.style.cssText='display:grid;gap:7px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(69px,.7fr);';
+   grid.append(labeled('Código del criovial',code),labeled('Cantidad',amount),labeled('Unidad',unit));
+   wrap.append(legend,grid);
+   group={wrap,code,amount,unit,kind,caption};rows.set(key,group);return group;
+  }
+  function counts(){
+   var p=primary.value.trim()===''?0:Number(primary.value), b=backup.value.trim()===''?0:Number(backup.value);
+   return Number.isInteger(p)&&p>=0&&Number.isInteger(b)&&b>=0&&p+b<=100?[p,b]:null;
+  }
+  function renderVials(){
+   var n=counts();
+   if(!n){captureStatus.textContent='Usa cantidades enteras con un máximo de 100 crioviales en total.';fieldList.replaceChildren();return [];}
+   var p=captured.filter(v=>v.kind==='primary').length,b=captured.filter(v=>v.kind==='backup').length;
+   if(n[0]<p||n[1]<b){captureStatus.textContent='No reduzcas el número de crioviales que ya tienen un código vinculado.';return [];}
+   var shown=[...Array.from({length:n[0]},(_,i)=>build('primary',i)),...Array.from({length:n[1]},(_,i)=>build('backup',i))];
+   fieldList.replaceChildren(...shown.map(x=>x.wrap));
+   captureStatus.textContent=shown.length?shown.length+' criovial(es). Indica la unidad en cada uno.':'Indica la cantidad de alícuotas arriba para ver los campos de cada criovial.';
+   return shown;
+  }
+  async function call(action,payload){
+   var result=await auth.client.rpc('clinical_criovial_measurements',{p_workspace:workspace,p_sample:sample.cloudId,p_action:action,p_payload:payload});
+   if(result.error){
+    var e=result.error;
+    if(e.code==='PGRST202'||e.code==='42883')throw new Error('El registro por criovial aún no está habilitado en este entorno.');
+    if(['22023','42501','23505','40001','P0001'].includes(e.code)&&e.message&&!e.message.includes('duplicate key'))throw new Error(e.message);
+    throw new Error('No se pudo confirmar el registro. Revisa la conexión y vuelve a abrir la ficha.');
+   }
+   if(result.data?.ok!==true)throw new Error('El servidor no confirmó los crioviales.');
+   return result.data;
+  }
+  async function load(){
+   if(!sample.cloudId){msg('Esta muestra todavía no está sincronizada. Actualiza la bandeja.');return;}
+   captureStatus.textContent='Cargando los crioviales de la muestra…';
    try{
-    var cloud=window.FleboClinicalCloud;if(!cloud)throw new Error('No está disponible la conexión con Supabase.');
-    var result;
-    if(current==='PROCESANDO'){
-     result=await cloud.saveAliquots(sample,p,b);
-     if(!result||result.ok!==true)throw new Error('Supabase no confirmó las cantidades de alícuotas.');
-     sample.primaryAliquots=p;sample.backupAliquots=b;sample.updatedAt=new Date().toISOString();
-     sample.processingNotes=String(note.value||'').trim()||sample.processingNotes||'';
-    }else{
-     result=await cloud.transition(sample,'PROCESANDO',{primaryAliquots:p,backupAliquots:b,notes:String(note.value||'').trim()||'Inicio de procesamiento técnico'});
-     if(!result||result.ok!==true||result.status!=='PROCESANDO')throw new Error('El servidor no confirmó el inicio del procesamiento.');
-     sample.workflowStatus='PROCESANDO';sample.status='Pendiente de procesamiento';sample.primaryAliquots=p;sample.backupAliquots=b;sample.processingNotes=String(note.value||'').trim();sample.processingStartedAt=sample.processingStartedAt||new Date().toISOString();sample.processingStartedBy=typeof clinicalActor==='function'?clinicalActor():sample.processingStartedBy||'Responsable no identificado';
-     if(typeof appendClinicalSampleHistory==='function')appendClinicalSampleHistory(sample,result.previous_status||'PENDIENTE_PROCESO','PROCESANDO',String(note.value||'').trim()||'Inicio de procesamiento técnico',typeof clinicalActor==='function'?clinicalActor():'');
-    }
+    var d=await call('read',{});
+    if(!live())return;
+    if(!d.editable||!['PENDIENTE_PROCESO','PROCESANDO'].includes(d.status)){captureStatus.textContent='Esta muestra no se puede editar con el estado o los permisos actuales.';return;}
+    current=d.status;revision=d.revision;captured=d.vials||[];
+    if(current==='PROCESANDO'){title.textContent='Actualizar crioviales';saveButton.textContent='Guardar cambios';}
+    primary.value=String(Math.max(Number(d.primary)||0,captured.filter(v=>v.kind==='primary').length));
+    backup.value=String(Math.max(Number(d.backup)||0,captured.filter(v=>v.kind==='backup').length));
+    loaded=true;primary.disabled=false;backup.disabled=false;note.disabled=false;saveButton.disabled=false;renderVials();primary.focus();
+   }catch(e){if(live()){captureStatus.textContent='';msg(e.message);}}
+  }
+  primary.addEventListener('input',renderVials);backup.addEventListener('input',renderVials);
+  saveButton.onclick=async function(){
+   if(!live()||!loaded||saving||done)return;
+   var n=counts(), shown=renderVials();
+   if(!n||!n[0]&&!n[1]||shown.length!==n[0]+n[1]){msg('Indica al menos una alícuota y no retires crioviales ya vinculados.');return}
+   var vials=[],seen=new Set();
+   for(var v of shown){
+    var code=v.code.value.trim().toUpperCase(),amount=v.amount.value.trim().replace(',','.'),unit=v.unit.value;
+    if(!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(code)){msg(v.caption+': ingresa el código del criovial, sin espacios.');v.code.focus();return}
+    if(seen.has(code)){msg('El código '+code+' se repite. Cada criovial necesita uno distinto.');v.code.focus();return}
+    if(!/^\d{1,6}(?:\.\d{1,6})?$/.test(amount)||!(Number(amount)>0)||Number(amount)>999999){msg(v.caption+': ingresa una cantidad positiva. Puedes usar coma o punto decimal.');v.amount.focus();return}
+    if(unit!=='mL'&&unit!=='g'){msg(v.caption+': selecciona mL o g.');v.unit.focus();return}
+    seen.add(code);vials.push({kind:v.kind,code,amount,unit});
+   }
+   var controls=Array.from(card.querySelectorAll('button,input,select,textarea'));
+   saving=true;controls.forEach(x=>x.disabled=true);saveButton.textContent='Guardando…';msg('');
+   try{
+    var d=await call('save',{revision,vials,observation:note.value.trim()});
+    if(!live())return;
+    if(d.status!=='PROCESANDO')throw new Error('El servidor no confirmó el estado de procesamiento.');
+    done=true;sample.workflowStatus=d.status;sample.status=legacy[d.status];sample.primaryAliquots=d.primary;sample.backupAliquots=d.backup;
+    sample.updatedAt=d.revision;sample.processingStartedAt=d.started_at;if(d.started_by)sample.processingStartedBy=d.started_by;
+    if(d.previous_status==='PENDIENTE_PROCESO'&&typeof appendClinicalSampleHistory==='function')
+     appendClinicalSampleHistory(sample,d.previous_status,d.status,note.value.trim()||'Inicio de procesamiento técnico',typeof clinicalActor==='function'?clinicalActor():'');
     if(typeof save==='function')save();
     overlay.remove();renderQueue();if(typeof window.renderClinicalStudies==='function')window.renderClinicalStudies();
-    if(typeof toast==='function')toast('Procesamiento iniciado. Alícuotas y observaciones guardadas.');
-   }catch(e){console.error('[FleboReport · Modal de procesamiento]',e);error.textContent=e&&e.message?e.message:'No se pudo guardar el procesamiento.';error.style.display='block';saveButton.disabled=false;cancel.disabled=false;saveButton.textContent='Reintentar guardado'}
+    if(typeof toast==='function')toast('Crioviales y cantidades guardados.');
+   }catch(e){if(live())msg(e.message);}
+   finally{saving=false;if(live()&&!done){controls.forEach(x=>x.disabled=false);saveButton.textContent='Reintentar guardado';}}
   };
-  actions.append(cancel,saveButton);card.append(title,sub,info,form,help,noteWrap,error,actions);overlay.appendChild(card);
-  overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove()});
-  document.body.appendChild(overlay);setTimeout(function(){primary.focus()},0);
+  var close=()=>{if(!saving)overlay.remove()};
+  cancel.onclick=close;
+  primary.disabled=true;backup.disabled=true;note.disabled=true;saveButton.disabled=true;note.maxLength=2000;
+  var sectionTitle=document.createElement('h3');sectionTitle.textContent='Datos por criovial';sectionTitle.style.cssText='font-size:15px;margin:0;';
+  details.append(sectionTitle,captureStatus,fieldList);
+  actions.append(cancel,saveButton);card.append(title,sub,info,form,help,details,noteWrap,error,actions);overlay.appendChild(card);
+  overlay.addEventListener('click',function(e){if(e.target===overlay)close()});
+  document.body.appendChild(overlay);void load();
  };
  window.startClinicalProcessing=function(id){
   var sample=findClinicalSample(id);
