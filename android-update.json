@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
-  "versionName": "2.21",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.21",
-  "notes": "Corrección de carga del catálogo central de Domicilios.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.21/FleboReport-2.21.apk",
-  "sha256": "ccdbf4e854c734641c827e2860387f6776656d9c5736f974594beb39cabe3f74"
+  "versionCode": 33,
+  "versionName": "2.22",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.22",
+  "notes": "Recipientes reutilizables con siluetas en el catálogo de pruebas.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.22/FleboReport-2.22.apk",
+  "sha256": "8c3125d0328c7b5820f52be836dacbf52faaa9a54402582cd9dc0ad09fa79b27"
 }
