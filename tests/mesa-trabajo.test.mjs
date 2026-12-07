@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 test('Mesa y CSS se versionan en el HTML y caché y no se imprimen',()=>{
- for(const f of ['mesa-trabajo.css?v=2','mesa-trabajo.js?v=1']){
+ for(const f of ['mesa-trabajo.css?v=2','mesa-trabajo.js?v=2']){
   assert.ok(read('index.html').includes('./'+f));assert.ok(read('service-worker.js').includes('./'+f));
  }
  assert.match(read('mesa-trabajo.css'),/@media print[^\n]*\.mesa-work/);

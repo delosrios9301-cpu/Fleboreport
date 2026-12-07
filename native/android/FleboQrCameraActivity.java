@@ -71,12 +71,14 @@ public class FleboQrCameraActivity extends AppCompatActivity {
     private long scanStartedAt;
     private int analyzedFrames = 0;
     private boolean torchEnabled = false;
+    private boolean tubeMode = false;
     private float pinchDistance = 0f;
     private float nextZoom = 1.5f;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        tubeMode = getIntent().getBooleanExtra("tubeMode", false);
         analyzerExecutor = Executors.newSingleThreadExecutor();
         // ML Kit 17.3 ofrece ampliación automática al detectar un QR distante.
         ZoomSuggestionOptions zoomOptions = new ZoomSuggestionOptions.Builder(ratio -> {
@@ -86,9 +88,15 @@ public class FleboQrCameraActivity extends AppCompatActivity {
             });
             return true;
         }).setMaxSupportedZoomRatio(4.0f).build();
-        detector = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-            .enableAllPotentialBarcodes()
+        BarcodeScannerOptions.Builder scanOptions = new BarcodeScannerOptions.Builder();
+        if (tubeMode) {
+            scanOptions.setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_CODE_128,
+                Barcode.FORMAT_CODE_39, Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
+                Barcode.FORMAT_ITF, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E, Barcode.FORMAT_CODABAR);
+        } else {
+            scanOptions.setBarcodeFormats(Barcode.FORMAT_QR_CODE);
+        }
+        detector = BarcodeScanning.getClient(scanOptions.enableAllPotentialBarcodes()
             .setZoomSuggestionOptions(zoomOptions)
             .build());
         buildInterface();
@@ -105,7 +113,7 @@ public class FleboQrCameraActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
         TextView heading = new TextView(this);
-        heading.setText("Leer QR de la cédula");
+        heading.setText(tubeMode ? "Escanear etiqueta del tubo" : "Leer QR de la cédula");
         heading.setTextColor(Color.WHITE);
         heading.setTextSize(20);
         heading.setGravity(Gravity.CENTER);
@@ -135,7 +143,7 @@ public class FleboQrCameraActivity extends AppCompatActivity {
         });
 
         status = new TextView(this);
-        status.setText("Coloca el QR cuadrado dentro de la cámara. La lectura es automática.");
+        status.setText(tubeMode ? "Coloca una sola etiqueta en el centro. No se guarda ninguna fotografía." : "Coloca el QR cuadrado dentro de la cámara. La lectura es automática.");
         status.setTextColor(Color.WHITE);
         status.setTextSize(15);
         status.setGravity(Gravity.CENTER);
@@ -233,6 +241,7 @@ public class FleboQrCameraActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             Intent result = new Intent();
             result.putExtra("qr", value);
+            result.putExtra("tubeMode", tubeMode);
             result.putExtra("format", "QR_CODE");
             setResult(Activity.RESULT_OK, result);
             finish();
@@ -291,7 +300,7 @@ public class FleboQrCameraActivity extends AppCompatActivity {
             return;
         }
         analyzedFrames++;
-        if (analyzedFrames % 3 == 0) {
+        if (!tubeMode && analyzedFrames % 3 == 0) {
             String alternative = decodeWithZxing(frame);
             if (alternative != null && !alternative.trim().isEmpty()) {
                 qrDetected(alternative);
@@ -313,8 +322,9 @@ public class FleboQrCameraActivity extends AppCompatActivity {
                 .addOnSuccessListener(barcodes -> {
                     if (finished.get()) return;
                     for (Barcode code : barcodes) {
-                        if (code.getFormat() == Barcode.FORMAT_QR_CODE
+                        if ((tubeMode || code.getFormat() == Barcode.FORMAT_QR_CODE)
                             && code.getRawValue() != null && !code.getRawValue().isEmpty()) {
+                            if (tubeMode && barcodes.size() != 1) break;
                             qrDetected(code.getRawValue());
                             break;
                         }
@@ -328,7 +338,7 @@ public class FleboQrCameraActivity extends AppCompatActivity {
                 && SystemClock.elapsedRealtime() - scanStartedAt > 8000L) {
                 runOnUiThread(() -> {
                     if (!finished.get())
-                        status.setText("Aún no se detecta el QR. Acércalo, pulsa Ampliar o toca para enfocar.");
+                        status.setText(tubeMode ? "Deja una sola etiqueta visible y toca para enfocar." : "Aún no se detecta el QR. Acércalo, pulsa Ampliar o toca para enfocar.");
                 });
             }
         } catch (Exception ignored) {

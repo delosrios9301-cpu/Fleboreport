@@ -106,13 +106,16 @@
   if(root.hidden){root.replaceChildren();lastKey='';return;}
   if(current()!=='home')return;
   const {data,sources,loading}=rows(),scopeKey=a.user.id+'|'+a.membership.workspace_id+'|'+a.membership.role;
-  const key=JSON.stringify([scopeKey,tab,selected,loading,data,sources]);
+  const key=JSON.stringify([scopeKey,tab,selected,loading,data,sources,allow('clinical-studies'),allow('clinical-processing'),allow('domicilios')]);
   if(!force&&key===lastKey)return;
   lastKey=key;
   const focus=document.activeElement;const focusedKey=root.contains(focus)?focus?.dataset.mesaFocus:null;
   const header=el('header','mesa-title'),heading=el('div');
   heading.append(el('span','mesa-label','Turno de hoy'),el('h1','','Mesa de trabajo'),el('p','mesa-muted','Lo que sigue en tu turno. Selecciona una tarea y continúa desde ahí.'));
-  header.append(heading,el('time','mesa-day',dateFmt.format(Date.now())));
+  const controls=el('div','tube-header-actions');
+  controls.append(el('time','mesa-day',dateFmt.format(Date.now())));
+  const scanActions=window.FleboTubeReception?.actions();if(scanActions)controls.append(scanActions);
+  header.append(heading,controls);
   const work=el('div','mesa-grid'),board=el('section','mesa-panel'),listHead=el('header','mesa-panelhead'),tabs=el('nav','mesa-tabs');
   tabs.setAttribute('aria-label','Filtrar bandeja del turno');
   listHead.append(el('h2','','Bandeja del turno'));

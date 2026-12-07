@@ -1,0 +1,20 @@
+.tube-header-actions{display:grid;gap:.55rem;justify-items:end}
+.tube-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.tube-dialog .tube-body{display:grid;gap:.65rem}
+.tube-dialog .tube-body p{margin:0;overflow-wrap:anywhere}
+.tube-dialog .tube-status{color:#223d85;font-weight:650}
+.tube-dialog .tube-status:empty{display:none}
+.tube-results,.tube-fieldset,.tube-vial-form{display:grid;gap:.55rem}
+.tube-results .mesa-button{white-space:normal;text-align:left}
+.tube-field{display:grid;gap:.27rem;font-weight:600;min-width:0}
+.tube-field[hidden]{display:none!important}
+.tube-fieldset{min-width:0;border:1px solid #d8def1;border-radius:.65rem;padding:.7rem}
+.tube-check{display:flex;align-items:center;gap:.55rem;min-height:38px}
+.tube-detail{display:grid;gap:.45rem;padding:.85rem;background:#f0f3ff;border:1px solid #dce4ff;border-radius:.7rem}
+.tube-stage{color:#233781}
+.tube-dialog .tube-list{display:grid;gap:.45rem;padding-left:1.25rem;margin:.45rem 0}
+.tube-list li{overflow-wrap:anywhere}
+.tube-list li span{display:block}
+.tube-dialog summary{min-height:40px;padding:.6rem;cursor:pointer}
+.tube-camera{max-width:100%;max-height:45dvh;border-radius:.7rem;background:#12172a}
+@media(max-width:760px){.tube-header-actions{justify-items:start}.tube-actions .mesa-button{min-height:44px}}
