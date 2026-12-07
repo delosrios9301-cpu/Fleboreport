@@ -17,12 +17,12 @@ test('Jornada reconstruye la composición como la imagen original con encabezado
  assert.match(html,/const inProgress=patients\.filter/);
  assert.match(html,/journeyKpiInProgress:inProgress/);
 });
-test('Jornada activa, búsqueda, identificación, pruebas, pacientes y reporte aparecen en el orden pedido',()=>{
+test('Clínica Clara prioriza registrar sin retirar búsqueda, opciones ni reportes',()=>{
  for(const word of ['Jornada activa','Buscar paciente','Registrar paciente','Pacientes en toma','Cédula / identificación']){
   assert.ok(js.includes(word)||html.includes(word),word);
  }
- assert.match(js,/active\.insertAdjacentElement\('afterend',actions\)/);
- assert.match(js,/actions\.insertAdjacentElement\('afterend',report\)/);
+ assert.match(js,/active\.insertAdjacentElement\('beforebegin',actions\)/);
+ assert.match(js,/active\.insertAdjacentElement\('afterend',report\)/);
  assert.doesNotMatch(js,/identityContent\.appendChild\(idField\)/);
  assert.match(js,/layout\.insertAdjacentElement\('afterend',details\)/);
  assert.match(css,/#journeyPatientId/);

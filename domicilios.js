@@ -140,6 +140,16 @@ async function invokeDomicileNotifications(body){
 }
 function decodeMeta(value){try{const x=JSON.parse(value||'{}');return x&&x.flebo_meta===true?x:{}}catch(_){return{}}}
 window.FleboHomePatientHistory={get:()=>visits};
+window.FleboHomeTodaySummary=()=>{
+ const actor=verifiedHomeVisitActor();
+ if(!actor||actor.userId!==cloud.user?.id||actor.workspaceId!==cloud.workspaceId||actor.role!==cloud.role)return null;
+ const label=today();const active=visits.filter(v=>v.scheduledDate===label&&['Pendiente de asignación','Pendiente de aceptación','Aceptado','En camino','En domicilio','Muestras tomadas','Reprogramado'].includes(v.status))
+  .slice().sort((a,b)=>a.scheduledTime.localeCompare(b.scheduledTime));
+ return {verified:cloudDataVerified,total:active.length,rows:active.slice(0,2).map(v=>({
+  id:v.id,time:v.scheduledTime,status:homeVisitDisplayStatus(v.status),
+  name:actor.role==='technician'&&v.assignmentStatus==='invited'?'Visita por confirmar':v.patientName||'Domicilio programado'
+ }))};
+};
 function dbVisit(row){
  const meta=decodeMeta(row.notes),assignment=(row.home_visit_assignments||[]).slice().sort((a,b)=>new Date(b.assigned_at||0)-new Date(a.assigned_at||0))[0]||{},professional=assignment.professionals||{},tests=(row.home_visit_tests||[]).map(t=>{const z=t.catalog_snapshot||{};return{id:t.id,testId:t.service_id||'',serviceId:t.service_id||null,quantity:t.quantity||1,addedById:t.added_by||null,addedAt:t.added_at||null,catalogSnapshot:t.catalog_snapshot||{},name:t.test_name,sample:z.sample||'',vessel:t.vessel||z.vessel||'',colorName:z.colorName||'',fasting:z.fasting||'',conditions:z.conditions||'',instructions:z.instructions||'',volume:z.volume||'',method:z.method||'',color:z.color||'',shape:z.shape||'tube',status:testFromDb[t.status]||'Pendiente',source:t.source==='additional'?'adicional':'original',notes:t.notes||'',addedBy:'Equipo'}}),dt=new Date(row.scheduled_at);
  // formatToParts evita fechas dependientes del navegador (p. ej. 11/15/2026 en lugar de 2026-11-15).

@@ -1,0 +1,90 @@
+/* Clínica Clara: presentación compartida, sin reemplazar reglas clínicas. */
+html#talcsys-app{--cc-ink:#123742;--cc-dim:#44616a;--cc-petrol:#0d424f;--cc-action:#066c62;--cc-paper:#fff;--cc-bg:#f3f8f7;--cc-border:#d0e2df;--cc-soft:#e7f3f0}
+html#talcsys-app body{background:var(--cc-bg)!important;}
+html#talcsys-app body .app-shell .content{background:var(--cc-bg)!important;color:var(--cc-ink)}
+html#talcsys-app body .app-shell .view{min-width:0}
+html#talcsys-app body .app-shell .view :is(h1,h2,h3){color:var(--cc-ink)}
+html#talcsys-app .view :is(.panel,.dl-live-dashboard,.dl-live-chart,.hp-home-heading,.jp-heading,.rhr-banner,.sr-setting-card,.clinical-kpi,.journey-kpi,.crx-card,.fr2-catalog-item,.hv-ref-visit,.pp-card,.rhr-tile,.rhr-history-card){
+ background:var(--cc-paper)!important;border:1px solid var(--cc-border)!important;border-radius:12px!important;box-shadow:none!important;color:var(--cc-ink)!important;
+}
+html#talcsys-app .view :is(.panel,.jp-heading,.rhr-banner,.sr-setting-card,.clinical-kpi,.journey-kpi,.crx-card,.fr2-catalog-item,.hv-ref-visit,.pp-card,.rhr-tile,.rhr-history-card)::before,
+html#talcsys-app .view :is(.panel,.rhr-banner,.jp-action-card,.clinical-kpi,.journey-kpi,.fr2-catalog-item,.hv-ref-visit,.pp-card,.sr-setting-card)::after{
+ background-image:none!important;box-shadow:none!important;
+}
+html#talcsys-app .view :is(.catalog-metric,.fr2-catalog-metric,.clinical-kpi,.journey-kpi,.dl-live-highlight,.pp-kpi,.pp-metric,.rhr-kpi,.hv-kpi,.crx-kpi,.clinical-reference-kpi,[class*="cpr-metric"],[class*="pp-indicator"],[class*="crx-kpi"]){
+ background:var(--cc-paper)!important;box-shadow:none!important;color:var(--cc-ink)!important;border-color:var(--cc-border)!important;text-shadow:none!important;
+}
+html#talcsys-app .view :is(.fr2-catalog-metric,.clinical-kpi,.journey-kpi,.dl-live-highlight,.pp-kpi,.rhr-kpi,.hv-kpi,.crx-kpi,[class*="cpr-metric"]) :is(strong,b,small,span){
+ color:var(--cc-ink)!important;text-shadow:none!important;
+}
+html#talcsys-app .view :is(.dl-live-highlight,.hv-kpi,.journey-kpi,.clinical-kpi) :is(svg,i){color:var(--cc-action)!important;box-shadow:none!important}
+html#talcsys-app .view :is(.btn.primary,.cc-primary,.hv-ref-respond,.jp-register,.rhr-banner-more){
+ color:#fff!important;background:var(--cc-module,var(--cc-action))!important;border-color:var(--cc-module,var(--cc-action))!important;text-shadow:none!important;box-shadow:none!important;border-radius:9px!important;
+}
+html#talcsys-app .view .jp-register :is(strong,small,span){color:inherit!important;text-shadow:none!important}
+html#talcsys-app .view .jp-register .jp-action-icon{background:#ffffff24!important;color:#fff!important}
+html#talcsys-app .view :is(.btn,.cc-button,.hv-ref-actions>button,.sr-setting-card):focus-visible,
+html#talcsys-app .view :is(input,select,summary):focus-visible{outline:3px solid #068a7b!important;outline-offset:2px}
+html#talcsys-app .view :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),select,textarea){border-radius:8px}
+#view-journey{--cc-module:#08695c}#view-domicilios{--cc-module:#066c62}#view-catalog{--cc-module:#0a6a60}
+#view-patients{--cc-module:#305d84}#view-clinical-studies{--cc-module:#4c5786}#view-clinical-processing{--cc-module:#745024}
+#view-reports,#view-audit,#view-settings,#view-companies{--cc-module:#385c7e}
+html#talcsys-app #view-domicilios:has(.hv-ref-heading) .hv-premium-hero{display:none!important}
+html#talcsys-app #view-domicilios .hv-premium-hero:has(:focus-within){display:revert!important}
+html#talcsys-app #view-domicilios .hv-ref-visit{padding:12px!important;min-height:0!important}
+html#talcsys-app #view-domicilios .hv-ref-visit .hv-ref-head strong{color:var(--cc-ink)!important}
+html#talcsys-app #view-domicilios .hv-ref-actions{gap:8px!important;margin-top:8px!important;}
+html#talcsys-app #view-domicilios .hv-ref-actions>button{min-height:44px!important;}
+html#talcsys-app #view-domicilios .hv-ref-route{background:#fff!important;border-color:#b7d3d1!important;color:#174956!important}
+html#talcsys-app #view-domicilios .cc-agenda-scope{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+html#talcsys-app .cc-today{padding:15px;margin:0 0 13px;background:#fff;border:1px solid var(--cc-border);border-radius:12px;color:var(--cc-ink)}
+html#talcsys-app .cc-today h2{margin:0 0 5px;font-size:1.32rem;letter-spacing:-.02em}
+html#talcsys-app .cc-today p{margin:0 0 10px;color:var(--cc-dim);font-size:.9rem}
+html#talcsys-app .cc-today-list{display:grid;gap:5px;margin-bottom:8px;}
+html#talcsys-app .cc-today-row{padding:8px 0;border-bottom:1px solid var(--cc-border);display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+html#talcsys-app .cc-today-copy{min-width:0;overflow-wrap:anywhere}
+html#talcsys-app .cc-today-copy strong{display:block;font-size:.92rem}
+html#talcsys-app .cc-today-copy small{color:var(--cc-dim);font-size:.82rem}
+html#talcsys-app .cc-button,html#talcsys-app #view-home #ccIndicators>summary,html#talcsys-app #view-reports .cc-report-options>summary{
+ min-height:44px;padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid #b8d4cf;border-radius:9px;color:var(--cc-petrol);font-weight:750;cursor:pointer;text-decoration:none;
+}
+html#talcsys-app #view-home #ccIndicators,html#talcsys-app #view-reports .cc-report-options{margin:10px 0;border:1px solid var(--cc-border);background:#fff;border-radius:12px;padding:6px 9px}
+html#talcsys-app #view-home #ccIndicators>summary,html#talcsys-app #view-reports .cc-report-options>summary{border:0;justify-content:flex-start;width:100%}
+html#talcsys-app #view-home #ccIndicators>summary:after,html#talcsys-app #view-reports .cc-report-options>summary:after{content:"▾";margin-left:auto}
+html#talcsys-app #view-home #ccIndicators[open]>summary:after,html#talcsys-app #view-reports .cc-report-options[open]>summary:after{content:"▴"}
+html#talcsys-app #view-reports .rhr-banner-more{position:static!important;width:auto!important;min-height:44px;max-width:100%;transform:none!important;padding:8px 12px;gap:6px}
+html#talcsys-app #view-reports .rhr-report-art{display:none!important}
+html#talcsys-app #view-reports .rhr-export-actions .rhr-export{border:1px solid #c2d9d4!important;box-shadow:none!important;background:#f4faf9!important;color:#194954!important}
+html#talcsys-app #view-journey .jp-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html#talcsys-app #view-journey .jp-register{grid-column:1/-1}
+html#talcsys-app #view-journey .jp-action-card{box-shadow:none!important;border-radius:10px!important;min-height:58px!important}
+html#talcsys-app #view-journey .jp-active-card{box-shadow:none!important;border:1px solid var(--cc-border)!important;border-radius:10px!important}
+html#talcsys-app #view-settings .cc-settings-search{margin:0 0 12px;width:min(100%,34rem)}
+html#talcsys-app #view-settings .sr-setting-card[hidden]{display:none!important}
+html#talcsys-app #view-clinical-processing .crx-process-toolbar{margin-bottom:8px!important}
+html#talcsys-app #view-clinical-processing .crx-processing-card{box-shadow:none!important}
+@supports (content-visibility:auto){
+ html#talcsys-app :is(#catalogList,#ccTodayFreshCards,#hvRows,#crxProcessCards,#rhrAuditCards) > :is(.fr2-catalog-item,.hv-swipe-row,.hv-ref-visit,.crx-processing-card,.rhr-history-card){content-visibility:auto;contain-intrinsic-size:auto 150px}
+}
+@media(max-width:640px){
+ html#talcsys-app #view-journey .jp-heading-dots,html#talcsys-app #view-settings .sr-title-dots{display:none!important}
+ html#talcsys-app .cc-today{padding:12px}
+ html#talcsys-app #view-journey .jp-action-card{padding:8px!important;min-width:0;}
+ html#talcsys-app #view-journey .jp-action-card .jp-action-copy{min-width:0;white-space:normal}
+ html#talcsys-app .cc-button{font-size:.85rem}
+}
+@media (min-width:1050px){
+ html#talcsys-app .app-shell main.content{max-width:min(1540px,100%);margin-inline:auto;}
+ html#talcsys-app #view-clinical-processing.crx-ready>.clinical-layout{display:grid!important;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr)!important;align-items:start!important;gap:14px!important;}
+ html#talcsys-app #view-clinical-processing.crx-ready>.clinical-layout>section.panel:first-child{grid-column:1!important;min-width:0!important;}
+ html#talcsys-app #view-clinical-processing .clinical-history-processing{grid-column:2!important;min-width:0!important;}
+}
+@media print{html#talcsys-app .cc-today,html#talcsys-app #ccIndicators,html#talcsys-app .cc-agenda-scope{display:none!important}}
+html#talcsys-app #view-settings .sr-setting-card.cc-not-match{display:none!important}
+html#talcsys-app .cc-agenda-scope [aria-pressed="true"]{background:var(--cc-soft);border-color:#77bcae;color:#105b50}
+
+html#talcsys-app body.fr2-app-authorized #view-home .hp-dashboard-flow>.hp-home-heading{order:-101!important}
+html#talcsys-app body.fr2-app-authorized #view-home .hp-dashboard-flow>.cc-today{order:-100!important}
+html#talcsys-app body.fr2-app-authorized #view-home .hp-dashboard-flow>#ccIndicators{order:-98!important}
+html#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact #view-domicilios .hv-ref-visit .hv-ref-actions .hv-ref-respond,
+html#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact #view-domicilios #hvRefNew{background:#066c62!important;color:white!important;box-shadow:none!important}

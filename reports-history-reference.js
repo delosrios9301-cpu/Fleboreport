@@ -125,8 +125,11 @@
   const pdf=button('PDF','rhr-export rhr-pdf',()=>{const source=header?.querySelector('button[onclick="generateReportPDF()"]');if(source&&!source.hidden){const preview=$('rhrReportPreview');if(preview)preview.open=true;source.click();}},'file');
   const sharePdf=button('Compartir PDF','rhr-export rhr-share-pdf',()=>window.shareCurrentJourneyReport?.('pdf'),'share');
   const sharePng=button('Compartir PNG','rhr-export rhr-share-png',()=>window.shareCurrentJourneyReport?.('png'),'share');
-  exports.append(png,pdf,sharePdf,sharePng);content.append(exports);
-  const openPreview=button('','rhr-banner-more',()=>{
+  exports.append(png,pdf,sharePdf,sharePng);
+  const options=el('details','cc-report-options');
+  options.append(el('summary','','Descargar o compartir'),exports);
+  content.append(options);
+  const openPreview=button('Vista previa','rhr-banner-more',()=>{
    const details=$('rhrReportPreview');
    if(details){
     details.open=true;
@@ -137,7 +140,8 @@
    }
   },'chevron');
   openPreview.setAttribute('aria-label','Mostrar vista previa del reporte de Jornada');
-  banner.append(art,content,openPreview);
+  content.insertBefore(openPreview,options);
+  banner.append(art,content);
   outer.append(banner);
   const tiles=el('section','rhr-report-tiles');tiles.setAttribute('aria-label','Accesos a reportes');
   const tileDefinitions=[

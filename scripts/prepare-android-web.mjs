@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { transform } from 'esbuild';
+import { compactScreenStyles } from './compact-screen-styles.mjs';
 
 const root = process.cwd();
 const output = path.join(root, 'www');
@@ -42,10 +44,25 @@ execFileSync('npx', [
 
 const indexPath = path.join(output, 'index.html');
 let html = await readFile(indexPath, 'utf8');
+const {html: packedHtml,bundles}=await compactScreenStyles(html,
+  file=>readFile(path.join(output,file),'utf8'),
+  async css=>(await transform(css,{loader:'css',minify:true,target:['chrome90','safari15']})).code
+);
+html=packedHtml;
+for(const bundle of bundles)await writeFile(path.join(output,bundle.file),bundle.css,'utf8');
+if(bundles.length){
+ const swPath=path.join(output,'service-worker.js');
+ let sw=await readFile(swPath,'utf8');
+ const begin=sw.indexOf('const APP_SHELL='),end=sw.indexOf('];',begin);
+ if(begin<0||end<0)throw new Error('No se encontró la lista de caché offline.');
+ sw=sw.slice(0,end)+bundles.map(b=>",'./"+b.file+"'").join('')+sw.slice(end);
+ await writeFile(swPath,sw,'utf8');
+}
+
 if (!html.includes('ota-bootstrap.js')) {
   const tag = '\n<script src="./ota-bootstrap.js"></script>\n';
   if (html.includes('</body>')) html = html.replace('</body>', tag + '</body>');
   else html += tag;
-  await writeFile(indexPath, html, 'utf8');
 }
+await writeFile(indexPath, html, 'utf8');
 console.log(`Recursos web empaquetados: ${files.length} archivos + actualizador OTA.`);

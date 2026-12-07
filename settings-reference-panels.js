@@ -33,10 +33,14 @@
    admin:true,
    links:[['Catálogo de pruebas','catalog'],['Estudios y protocolos','clinical-config'],['Plantillas de atención','templates'],['Servicios y cobros','services'],['Diseño del reporte','report']]
   },
+  backup:{
+   title:'Respaldo y recuperación',subtitle:'Descargar o restaurar una copia local',icon:'layers',theme:'cyan',
+   admin:true,links:[['Respaldo y recuperación local','data']]
+  },
   reset:{
-   title:'Reiniciar datos',subtitle:'Restablecer información del sistema',icon:'refresh',theme:'cyan',
+   title:'Reiniciar datos',subtitle:'Acción delicada · Con confirmación',icon:'refresh',theme:'cyan',
    admin:true,
-   links:[['Restablecimiento protegido','reset-data'],['Respaldo y recuperación local','data']]
+   links:[['Restablecimiento protegido','reset-data']]
   }
  };
  const drawings={
@@ -208,7 +212,7 @@
    company:['companies','company'],catalog:['catalog','catalog'],
    templates:['catalog','templates'],services:['catalog','services'],
    report:['catalog','report'],'clinical-config':['catalog','clinical-config'],
-   data:['reset','data'],security:['permissions','overview'],
+   data:['backup','data'],security:['permissions','overview'],
    users:['users','users'],'notifications-admin':['notifications','notifications-admin'],
    'reset-data':['reset','reset-data']
   };
