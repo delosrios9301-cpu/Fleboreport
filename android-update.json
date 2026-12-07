@@ -1,8 +1,8 @@
 {
-  "versionCode": 38,
-  "versionName": "2.27",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.27",
-  "notes": "Mesa de trabajo con bandeja unificada, diseño neutro y atajos por tarea.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.27/FleboReport-2.27.apk",
-  "sha256": "a92acf5273ba2b5b0340ddac0f4bf94b36467a8c0bf8ec1e8cca7f97d7d20273"
+  "versionCode": 39,
+  "versionName": "2.28",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.28",
+  "notes": "Mesa de trabajo con acentos azul y lavanda y 12 grupos de indicadores visibles según permisos.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.28/FleboReport-2.28.apk",
+  "sha256": "caa3b7294e0616b44000b5679415002435c7f718dbc8968cee2ca15a8448c422"
 }
