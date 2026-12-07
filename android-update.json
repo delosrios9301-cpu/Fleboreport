@@ -1,8 +1,8 @@
 {
-  "versionCode": 41,
-  "versionName": "2.30",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.30",
-  "notes": "Código, cantidad decimal y unidad (mL o g) por criovial en Procesamiento de Estudios.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.30/FleboReport-2.30.apk",
-  "sha256": "8b1646da91b11a3d278a976e5e9207890c28e6894d0ec5c38ea5691a8bd6f5ea"
+  "versionCode": 42,
+  "versionName": "2.31",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.31",
+  "notes": "Cotejar documentación y avisos no bloqueantes de muestras repetidas en Estudios.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.31/FleboReport-2.31.apk",
+  "sha256": "23da9d2f16ee33086025ebca2c7f6a9c9188f46e643852621d346a8d17e921a2"
 }
