@@ -54,19 +54,28 @@
   return {data,sources,loading};
  }
  const button=(text,fn,cls='')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
- function go(module){
+ function go(module,afterReady){
   if(!allow(module))return false;
-  window.navigate?.(module);
-  return current()===module;
+  const a=scope(),actor=a.user.id+'|'+a.membership.workspace_id+'|'+a.membership.role;
+  const navigation=window.navigate?.(module);
+  if(current()!==module)return false;
+  if(afterReady)Promise.resolve(navigation).then(()=>{
+   const live=scope();
+   if(live&&current()===module&&allow(module)&&actor===live.user.id+'|'+live.membership.workspace_id+'|'+live.membership.role)afterReady();
+  }).catch(()=>{});
+  return true;
  }
  function open(record){
   if(!record||!allow(record.module))return;
   const live=rows().data.find(x=>x.module===record.module&&x.key===record.key);
   if(!live)return;
   closeDialog();
+  if(live.module.startsWith('clinical-')){
+   go(live.module,()=>window.FleboMesaClinicalOpen?.(live.id,live.module));
+   return;
+  }
   if(!go(live.module))return;
   if(live.module==='domicilios')void window.FleboHomeMesaOpen?.(live.id);
-  else if(live.module.startsWith('clinical-'))window.FleboMesaClinicalOpen?.(live.id,live.module);
   else if(live.module==='journey'&&live.next==='Registrar paciente'){
    const source=document.querySelector('#view-journey .jp-register');if(source&&!source.hidden&&!source.disabled)source.click();
   }
