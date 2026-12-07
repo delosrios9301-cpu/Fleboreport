@@ -38,3 +38,6 @@ grant usage on schema auth,public,private to authenticated;
 \i supabase/migrations/20261207120000_tube_reception_trace.sql
 \i tests/tube-reception-cases.sql
 \echo 'OK: isolated validation of tube reception and aliquots'
+\i supabase/migrations/20261207143000_clinical_criovial_measurements.sql
+\i tests/clinical-cryovial-measurements-cases.sql
+\echo 'OK: study cryovials preserve decimals, custody and workspace boundaries'

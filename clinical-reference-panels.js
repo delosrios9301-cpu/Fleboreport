@@ -720,6 +720,12 @@
    });
    card.append(action);
   }
+  const vialAction=tds[7]?.querySelector('[data-clinical-criovials]');
+  if(vialAction&&sample&&status==='PROCESANDO'&&window.fleboCan?.('processing','edit')){
+   const b=node('button','mesa-button','Registrar crioviales');b.type='button';
+   b.addEventListener('click',()=>{if(!window.fleboCan?.('processing','edit'))return;close();window.openClinicalProcessingModal?.(sample.id);});
+   card.append(b);
+  }
   if(inPane){
    if(!retained)clearProcessDetail();
    else if(processDetailTrigger!==trigger)processDetailTrigger?.setAttribute('aria-expanded','false');
@@ -977,6 +983,11 @@
    else{
     const b=node('button','crx-action','Revisar');b.type='button';b.addEventListener('click',()=>showSampleDetails(row,sample,b));
     actions.appendChild(b);
+   }
+   if(processing&&sample&&c[7].querySelector('[data-clinical-criovials]')&&window.fleboCan?.('processing','edit')){
+    const vial=node('button','crx-action','Registrar crioviales');vial.type='button';
+    vial.addEventListener('click',()=>window.openClinicalProcessingModal?.(sample.id));
+    actions.append(vial);
    }
    const detail=node('button','crx-detail-link','Ver ficha');
    detail.type='button';detail.setAttribute('aria-expanded','false');detail.setAttribute('aria-controls','pulsoProcessDetail');

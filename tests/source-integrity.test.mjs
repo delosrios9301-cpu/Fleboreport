@@ -336,11 +336,13 @@ test('las eliminaciones de muestras se conservan en la sincronización general y
 
 
 const simpleProcessing = await readFile(new URL('../clinical-processing-simple.js', import.meta.url), 'utf8');
+const cryovialCaptureMigration = await readFile(new URL('../supabase/migrations/20261207143000_clinical_criovial_measurements.sql', import.meta.url), 'utf8');
 const simpleProcessingMigration = await readFile(new URL('../supabase/migrations/20261103221950_simplify_clinical_processing_states.sql', import.meta.url), 'utf8');
 test('el técnico registra y guarda las cantidades de alícuotas al iniciar el procesamiento', () => {
   assert.match(simpleProcessing, /numberField\('Alícuotas principales'/);
-  assert.match(simpleProcessing, /numberField\('Alícuotas backup'/);
-  assert.match(simpleProcessing, /primaryAliquots:p,backupAliquots:b/);
+  assert.match(simpleProcessing, /numberField\('Alícuotas de respaldo'/);
+  assert.match(simpleProcessing, /call\('save',\{revision,vials,observation:/);
+  assert.match(cryovialCaptureMigration, /transition_clinical_sample\(s.id,'PROCESANDO',transition_note,p_count,b_count\)/);
   assert.match(simpleProcessing, /Principales:/);
   assert.match(html, /clinicalSampleHistorySearch/);
   assert.match(html, /Alícuotas obtenidas/);
@@ -353,7 +355,7 @@ test('el técnico registra y guarda las cantidades de alícuotas al iniciar el p
 });
 
 
-test('el módulo de procesamiento usa únicamente estados y no requiere cajas ni crioviales', () => {
+test('el módulo de procesamiento conserva sus estados y no exige cajas ni ubicación al alicuotar', () => {
   assert.doesNotThrow(() => new Function(simpleProcessing), 'clinical-processing-simple.js debe tener sintaxis válida');
   assert.match(html, /src="\.\/clinical-processing-simple\.js(?:\?[^\"]*)?"/);
   const view = html.slice(html.indexOf('id="view-clinical-processing"'), html.indexOf('id="view-settings"'));
@@ -594,7 +596,8 @@ test('la recepción y cada etapa clínica quedan atribuidas al usuario autentica
   assert.match(clinicalCloudSync, /sample\.processedBy=actorName\(\)/);
   assert.match(clinicalCloudSync, /sample\.storedBy=actorName\(\)/);
   assert.match(simpleProcessing, /window\.openClinicalProcessingModal=function\(id\)/);
-  assert.match(simpleProcessing, /cloud\.transition\(sample,'PROCESANDO',\{primaryAliquots:p,backupAliquots:b/);
+  assert.match(cryovialCaptureMigration, /transition_clinical_sample\(s.id,'PROCESANDO',transition_note,p_count,b_count\)/);
+  assert.match(cryovialCaptureMigration, /'started_by'.*s.processing_started_by/);
   assert.match(html, /window\.FleboClinicalCloud\.transition\(sample,'PROCESANDO',[\s\S]*?primaryAliquots:p,[\s\S]*?backupAliquots:b/);
   assert.match(html, /historyStatusLabel=function\(s\)[\s\S]*?REGISTRADO:'Recibido'[\s\S]*?PENDIENTE_PROCESO:'Verificado y aprobado'/);
   assert.match(authenticatedReceptionMigration, /insert into public\.clinical_sample_events[\s\S]*?'REGISTRADO'[\s\S]*?v_actor/);
@@ -641,9 +644,9 @@ test('la sincronización de fondo evita el repintado global y protege formulario
 // Processing aliquots are captured in the processing-start modal and saved
 // atomically with the authenticated status transition.
 assert.match(simpleProcessing, /window\.openClinicalProcessingModal=function\(id\)/);
-assert.match(simpleProcessing, /cloud\.transition\(sample,'PROCESANDO',\{primaryAliquots:p,backupAliquots:b/);
-assert.match(simpleProcessing, /if\(p\+b<1\)/);
-assert.match(simpleProcessing, /Registra al menos una alícuota principal o backup/);
+assert.match(simpleProcessing, /call\('save',\{revision,vials,observation:/);
+assert.match(simpleProcessing, /!n\[0\]&&!n\[1\]/);
+assert.match(simpleProcessing, /Indica al menos una alícuota/);
 
 test('Registro de sujetos y Procesamiento aprovechan el ancho completo en PC sin alterar tablet y móvil', () => {
   assert.ok(html.includes('id="clinical-desktop-full-width-v1"'));
@@ -1034,7 +1037,8 @@ test('la sincronización incremental registra solo identificadores y respeta RLS
 
 test('el procesamiento permite guardar alícuotas también después de iniciar', () => {
   assert.match(simpleProcessing, /current!=='PENDIENTE_PROCESO'&&current!=='PROCESANDO'/);
-  assert.match(simpleProcessing, /if\(current==='PROCESANDO'\)\{[\s\S]*?cloud\.saveAliquots\(sample,p,b\)/);
+  assert.match(simpleProcessing, /call\('save',\{revision,vials,observation:/);
+  assert.match(cryovialCaptureMigration, /if prev='PENDIENTE_PROCESO' then[\s\S]+else\s+update public\.clinical_samples/);
   assert.match(simpleProcessing, /completeClinicalSampleProcessing/);
 });
 
@@ -1112,7 +1116,7 @@ test('Domicilios y Estudios Clínicos aplican deltas y conservan el cursor junto
 test('el texto permanece horizontal y el procesamiento conserva alícuotas desde el estado vigente', () => {
   assert.match(html, /fleboreport-horizontal-text-global-v1/);
   assert.match(html, /writing-mode:horizontal-tb!important/);
-  assert.match(html, /clinical-processing-simple\.js\?v=20261107-horizontal-aliquots1/);
+  assert.match(html, /clinical-processing-simple\.js\?v=20261207-crioviales1/);
   assert.match(clinicalProcessing, /function currentSamples\(\)/);
   assert.match(clinicalProcessing, /function findClinicalSample\(id\)/);
   assert.match(clinicalProcessing, /var aliquotInfo=/);

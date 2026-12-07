@@ -135,7 +135,7 @@
   for(const x of row.aliquots||[]){
    const li=make('li');
    li.append(make('strong',(x.kind==='primary'?'Principal':'Respaldo')+' · '+x.code),
-    make('span',states[x.stage]+' · '+x.location));list.append(li);
+    make('span',x.stage==='aliquoted'?'Registrada en Estudios · Sin ubicación':states[x.stage]+' · '+x.location));list.append(li);
   }
   if(list.childElementCount){ui.body.append(make('h3','Alícuotas de este tubo'),list);}
   const canVial=row.can_process&&row.received_at&&
@@ -149,7 +149,7 @@
    which.onchange=()=>{
     const found=(row.aliquots||[]).find(x=>x.code===which.value);
     vial.value=found?.code||'';vial.readOnly=!!found;
-    kind.value=found?.kind||'primary';stage.value=found?.stage||'temporary';loc.value=found?.location||'';
+    kind.value=found?.kind||'primary';stage.value=found?.stage==='definitive'?'definitive':'temporary';loc.value=found?.location||'';
    };
    const save=btn('Guardar ubicación de alícuota',()=>form.requestSubmit(),true);
    form.onsubmit=e=>{e.preventDefault();const v=inputCode(vial.value);if(!valid(v)){ui.status.textContent='Revisa el código de la alícuota.';return;}
