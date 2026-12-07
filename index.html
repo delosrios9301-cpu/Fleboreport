@@ -1904,7 +1904,8 @@ function registerJourneyPatient(){
  touchJourney();
  if(!save()){restoreJourneySnapshot(previous);return}
  clearJourneyDraft();$('journeyPatientName').value='';$('journeyPatientLastName').value='';$('journeyPatientId').value='';$('journeyPatientBirth').value='';$('journeyPatientSex').value='';$('journeyPatientTestSearch').value='';$('journeyPatientLookupHint').textContent='La cédula identifica al paciente y evita duplicar su expediente.';
- renderAll();toast(entry?(added.length?'Pruebas añadidas al paciente de esta jornada.':'Este paciente y sus pruebas ya están en la jornada.'):'Paciente registrado en la jornada.')
+ renderAll();toast(entry?(added.length?'Pruebas añadidas al paciente de esta jornada.':'Este paciente y sus pruebas ya están en la jornada.'):'Paciente registrado en la jornada.');
+ const nextPatient=$('journeyPatientName');if($('view-journey')?.classList.contains('active')&&nextPatient?.getClientRects().length)nextPatient.focus({preventScroll:true});
 }
 function syncJourneyFormFromState(){if(!state.journey)state.journey={id:'j-'+Date.now(),date:new Date().toISOString().slice(0,10),start:'',end:'',responsible:'',companyId:'',updatedAt:''};populateCompanyOptions();var fields={journeyDate:state.journey.date||'',journeyStart:state.journey.start||'',journeyEnd:state.journey.end||'',journeyResponsible:state.journey.responsible||'',journeyCompany:state.journey.companyId||''};Object.keys(fields).forEach(function(id){var el=$(id);if(el)el.value=fields[id]});var draft=readJourneyDraft();$('journeyPatientName').value=draft.name;$('journeyPatientLastName').value=draft.lastName;$('journeyPatientId').value=draft.document;$('journeyPatientBirth').value=draft.birthDate;$('journeyPatientSex').value=draft.sex;$('journeyPatientTestSearch').value=draft.search;lookupExistingJourneyPatient();renderJourneyPatientChoices();filterJourneyPatientTests(draft.search);renderJourney();renderReport();renderJourneyPatients()}
 var frInitialRenderCompleted=false;
@@ -3359,9 +3360,9 @@ var oldDeleteBox=window.deleteClinicalStorageBox;
 <script src="./flebo-engine.js?v=20261109-engine1"></script>
 <script src="./cloud-state-sync.js?v=20261113-remove1-20261207-arranque"></script>
 <script src="./patient-cloud-sync.js?v=20261113-remove1"></script>
-<script src="./clinical-cloud-sync.js?v=20261113-sync4"></script>
+<script src="./clinical-cloud-sync.js?v=20261113-sync4&mesa=1"></script>
 <script src="./home-visit-sample-draft.js?v=20261207-muestras-seguras"></script>
-<script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261207-muestras-seguras&clara=1"></script>
+<script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261207-muestras-seguras&clara=1&mesa=1"></script>
 <script src="./notifications-center.js?v=20261122-android-sla-1"></script>
 <script src="./configuracion.js?v=20261106-multirole1"></script>
 <script src="./audit-history.js?v=20261113-one-history"></script>
@@ -4137,7 +4138,7 @@ button:not(.quick-card):not(.mobile-bottom button):not(.nav-list button):not(.op
 <link rel="stylesheet" href="./dashboard-live-cloud.css?v=20261115-cloud1" media="screen">
 <script src="./dashboard-live-cloud.js?v=20261118-startup1&clara=1"></script>
 <link rel="stylesheet" href="./clinical-reference-panels.css?v=20261113-clinical4" media="screen">
-<script src="./clinical-reference-panels.js?v=20261113-clinical6"></script>
+<script src="./clinical-reference-panels.js?v=20261113-clinical6&mesa=1"></script>
 <link rel="stylesheet" href="./settings-reference-panels.css?v=20261113-settings1" media="screen">
 <script src="./settings-reference-panels.js?v=20261113-settings1&clara=1"></script>
 <link rel="stylesheet" href="./clinical-sample-assignment.css?v=20261113-sample1" media="screen">
@@ -4260,5 +4261,7 @@ button:not(.quick-card):not(.mobile-bottom button):not(.nav-list button):not(.op
 }
 </style>
 <link rel="stylesheet" href="./clinica-clara.css?v=1" media="screen">
+<link rel="stylesheet" href="./mesa-trabajo.css?v=1" media="screen">
 <script defer src="./clinica-clara.js?v=1"></script>
+<script defer src="./mesa-trabajo.js?v=1"></script>
 </body></html>

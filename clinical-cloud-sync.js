@@ -296,6 +296,7 @@ async function loadRemoteSamplesInternal(){
  const history=fullSnapshot?eventRowsMapped:oldHistory.filter(e=>!changedLocalKeys.has(String(e.sampleId))).concat(eventRowsMapped);
  const nextCursor=fullSnapshot?cursorBefore:Number(changes[changes.length-1].seq);
  window.FleboAppState.replace(Object.assign({},app()||stateNow,{clinicalSamples:visibleNext,clinicalSampleHistory:history,_clinicalCloudSyncCursor:nextCursor,_clinicalCloudSyncWorkspace:workspaceId,_clinicalCloudSyncUser:userId,_clinicalCloudSyncRole:role}),{silent:true,deferRender:true});
+ window.dispatchEvent(new Event('flebo:clinical-data-updated'));
  if(fullSnapshot){
   clinicalSyncCursor=cursorBefore;
   // Reproduce los cambios ocurridos mientras se descargaba la instantánea inicial.
