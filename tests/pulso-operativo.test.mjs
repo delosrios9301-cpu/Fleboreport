@@ -4,18 +4,21 @@ import {readFileSync} from 'node:fs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const page=read('index.html'),worker=read('service-worker.js'),css=read('pulso-operativo.css');
 test('Pulso se aplica después de Clínica Clara y empaqueta los recursos versionados',()=>{
- assert.ok(page.indexOf('pulso-operativo.css?v=1')>page.indexOf('clinica-clara.css?v=1'));
+ assert.ok(page.indexOf('pulso-operativo.css?v=2')>page.indexOf('clinica-clara.css?v=1'));
  for(const f of ['pulso-operativo.css','clinical-modern-workspace.js','clinical-reference-panels.js','domicilios.js']){
-  const asset=page.match(new RegExp('["]\\./'+f.replace('.','\\.')+'\\?[^"]*(?:pulso=1|v=1)"'))?.[0].slice(1,-1);
+  const asset=page.match(new RegExp('["]\\./'+f.replace('.','\\.')+'\\?[^"]*(?:pulso=1|v=2)"'))?.[0].slice(1,-1);
   assert.ok(asset,f);assert.ok(worker.includes(asset),asset);
  }
- assert.match(worker,/shell-v345-20261207-pulso-operativo/);
+ assert.match(worker,/shell-v346-20261207-pulso-indigo/);
 });
 const lum=hex=>hex.match(/\w\w/g).map(s=>parseInt(s,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
  .reduce((sum,v,i)=>sum+[.2126,.7152,.0722][i]*v,0);
 test('Los colores clave de Pulso permiten contraste de texto AA',()=>{
- for(const [ink,bg] of [['ffffff','24263e'],['ffffff','51418d'],['20253b','fffdfa'],['51586d','f5f2ee'],
-  ['244f82','e3edfb'],['115749','dcefe8'],['7a4108','f8e9cd'],['902d36','f8e2e5']]){
+ const token=name=>css.match(new RegExp('--pulso-'+name+':#([0-9a-f]+);','i'))?.[1];
+ for(const [ink,bg] of [['ffffff',token('nav')],['ffffff',token('violet')],[token('ink'),'ffffff'],
+  [token('muted'),token('base')],[token('violet'),token('violet-light')],
+  ['244f82','e3edfb'],['2d4b85','e6edfc'],['7a4108','f8e9cd'],['902d36','f8e2e5']]){
+  assert.ok(ink&&bg,'La paleta CSS debe definir ambos tonos');
   const l=[lum(ink),lum(bg)].sort((a,b)=>b-a);
   assert.ok((l[0]+.05)/(l[1]+.05)>=4.5,ink+' / '+bg);
  }
@@ -33,4 +36,12 @@ test('Registrar muestras distingue copia local de rechazo y conserva el contrato
  assert.match(s,/reportSync\('pending','Guardado en este dispositivo · Pendiente de sincronizar'\)/);
  assert.match(s,/error\?\.code==='40001'/);
  assert.match(s,/await window\.FleboHomeSampleDraft\.save[\s\S]+await sendHomeSampleDraft[\s\S]+await window\.FleboHomeSampleDraft\.remove/);
+});
+
+test('El cambio de marca solo tiñe el logotipo; no transforma colores de recipientes',()=>{
+ const filters=css.split('\n').filter(line=>/\bfilter\s*:/.test(line));
+ assert.equal(filters.filter(line=>line.includes('hue-rotate(')).length,1);
+ assert.match(filters.find(line=>line.includes('hue-rotate(')),/\.talcsys-wordmark\{/);
+ assert.match(css,/--talcsys-action:var\(--pulso-violet\)/);
+ assert.match(css,/--talcsys-header:var\(--pulso-nav\)/);
 });
