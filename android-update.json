@@ -1,8 +1,8 @@
 {
-  "versionCode": 40,
-  "versionName": "2.29",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.29",
-  "notes": "Recepción por escaneo y seguimiento de tubos y alícuotas desde Mesa de trabajo.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.29/FleboReport-2.29.apk",
-  "sha256": "0d49a4075d2c88634e127cc97da4b342a422a00c203a2e72aedc3d66d9ea0f82"
+  "versionCode": 41,
+  "versionName": "2.30",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.30",
+  "notes": "Código, cantidad decimal y unidad (mL o g) por criovial en Procesamiento de Estudios.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.30/FleboReport-2.30.apk",
+  "sha256": "8b1646da91b11a3d278a976e5e9207890c28e6894d0ec5c38ea5691a8bd6f5ea"
 }
