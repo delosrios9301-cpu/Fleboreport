@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # La escritura del manifiesto con GITHUB_TOKEN no dispara push en Actions.
+  workflow_run:
+    workflows: ['Publicar TALCSYS Lab Android 2.22']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -17,6 +22,7 @@ concurrency:
 
 jobs:
   publicar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
