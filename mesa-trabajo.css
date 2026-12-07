@@ -1,0 +1,166 @@
+/* Mesa: una bandeja de trabajo y una ficha, con neutros compartidos. */
+#talcsys-app#talcsys-app{
+ --mesa-ink:#171e29;--mesa-muted:#526074;--mesa-line:#dce1e8;--mesa-wash:#f1f3f6;
+ --mesa-bg:#f7f8fa;--mesa-white:#fff;--mesa-ink-button:#202b3b;
+ --cc-ink:var(--mesa-ink);--cc-dim:var(--mesa-muted);--cc-action:var(--mesa-ink-button);
+ --cc-paper:white;--cc-bg:var(--mesa-bg);--cc-border:var(--mesa-line);--cc-petrol:var(--mesa-ink);
+ --cc-soft:var(--mesa-wash);
+ --talcsys-action:var(--mesa-ink-button);--talcsys-petrol:var(--mesa-ink);
+ --talcsys-accent:#566779;--talcsys-tint:var(--mesa-wash);
+ --talcsys-border:var(--mesa-line);--talcsys-canvas:var(--mesa-bg);--talcsys-header:white;
+ --teal:var(--mesa-ink-button)!important;--mint:var(--mesa-wash)!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui :is(.app-shell,.main,.app-shell main.content){background:var(--mesa-bg)!important;color:var(--mesa-ink)!important}
+#talcsys-app#talcsys-app body.mesa-ui .app-shell .topbar{
+ background:#fff!important;color:var(--mesa-ink)!important;border-bottom:1px solid var(--mesa-line)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .topbar :is(.fr2-topbar-inner,.fr2-topbar-left,.fr2-topbar-right,.fr2-brand-copy small){
+ background:transparent!important;color:var(--mesa-ink)!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui :is(.fr2-current-area,.fr2-catalog-shortcut,.fs-home-search,.cm-context-bar,#cmMobileDock){display:none!important}
+#talcsys-app .talcsys-wordmark{filter:grayscale(1)!important}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar,
+#talcsys-app#talcsys-app body.mesa-ui #sidebar :is(.module-menu-head,.drawer-footer,.nav-group,.nav-group>summary){
+ background:white!important;color:var(--mesa-ink)!important;border-color:var(--mesa-line)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar::before,#talcsys-app#talcsys-app body.mesa-ui #sidebar::after{background:none!important}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar .nav-list [data-nav]{
+ min-height:42px!important;background:white!important;border:1px solid transparent!important;color:var(--mesa-ink)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar :is(.nav-copy,.drawer-brand-copy small){color:inherit!important;text-shadow:none!important}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar .nav-list [data-nav]:is(.active,:hover){
+ background:#e9edf2!important;border-color:#cbd3de!important;color:var(--mesa-ink)!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar .nav-list [data-nav] .nav-icon{
+ background:var(--mesa-wash)!important;color:var(--mesa-ink)!important;border-color:transparent!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui :is(#frNotifBell,.fr2-menu-toggle){
+ background:#fff!important;color:var(--mesa-ink)!important;border-color:var(--mesa-line)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app #fleboAuthGate{background:var(--mesa-bg)!important}
+#talcsys-app#talcsys-app #fleboAuthGate .flebo-login-card{background:white!important;box-shadow:none!important;border-color:var(--mesa-line)!important}
+#talcsys-app#talcsys-app #fleboAuthGate #fleboAuthSignIn{color:#fff!important;background:var(--mesa-ink-button)!important;border-color:var(--mesa-ink-button)!important;box-shadow:none!important}
+#talcsys-app#talcsys-app #fleboAuthGate :is(.flebo-input-row,.flebo-password-toggle){background:#f6f8fa!important;color:var(--mesa-muted)!important;border-color:var(--mesa-line)!important;box-shadow:none!important}
+#talcsys-app .view{--cc-module:var(--mesa-ink-button)!important}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.jp-heading,.hv-ref-heading,.crx-page-header,.sr-settings-heading,.rhr-banner,.page-heading,.fr2-catalog-hero,.pp-directory>.panel-head,.fr2-catalog-list-panel>.panel-head){
+ background:white!important;color:var(--mesa-ink)!important;border:1px solid var(--mesa-line)!important;border-radius:9px!important;
+ box-shadow:none!important;padding:10px 13px!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.jp-heading,.hv-ref-heading,.crx-page-header,.sr-settings-heading,.rhr-banner,.page-heading,.fr2-catalog-hero,.pp-directory>.panel-head,.fr2-catalog-list-panel>.panel-head) :is(h1,h2,p,.eyebrow){
+ color:var(--mesa-ink)!important;text-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.jp-heading-dots,.crx-heading-dots,.sr-title-dots,.rhr-dots){display:none!important}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.crx-process-kpis,.journey-kpis,.pp-home-kpis,.rhr-kpis){
+ gap:7px!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.crx-process-kpis>.clinical-kpi:not(:first-child),.journey-kpis>.journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi){
+ background:white!important;color:var(--mesa-ink)!important;border:1px solid var(--mesa-line)!important;border-radius:8px!important;
+ box-shadow:none!important;min-height:56px!important;padding:6px 9px!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.crx-process-kpis .clinical-kpi,.journey-kpis>.journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi) :is(strong,small,b){
+ color:var(--mesa-ink)!important;text-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.crx-process-kpis .clinical-kpi,.journey-kpis>.journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi,.crx-processing-card,.jp-action-card,.pp-directory>.panel-head,.fr2-catalog-list-panel>.panel-head)::after{
+ background:none!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.hv-ref-avatar,.hv-ref-house,.jp-heading-icon,.jp-action-icon,.journey-kpi-icon,
+ .crx-kpi-symbol,.crx-card-emblem,.crx-icon,.crx-heading-symbol,.rhr-main-symbol,.rhr-kpi-symbol,.sr-card-icon,.sr-title-icon,
+ .pp-heading-icon,.pp-directory-head-icon,.pp-directory-avatar,.stat-icon,.cpr-hero-glyph,.cpr-library-glyph,.hv-ref-pill-icon){
+ background:var(--mesa-wash)!important;color:var(--mesa-ink)!important;border-color:var(--mesa-line)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.hv-ref-avatar,.hv-ref-house,.jp-heading-icon,.jp-action-icon,.journey-kpi-icon,
+ .crx-kpi-symbol,.crx-card-emblem,.crx-icon,.crx-heading-symbol,.rhr-main-symbol,.rhr-kpi-symbol,.sr-card-icon,.sr-title-icon,
+ .pp-heading-icon,.pp-directory-head-icon,.pp-directory-avatar,.stat-icon,.cpr-hero-glyph,.cpr-library-glyph,.hv-ref-pill-icon) svg{color:var(--mesa-ink)!important;background:transparent!important}
+#talcsys-app#talcsys-app body.mesa-ui .view :is(.btn.primary,#hvRefNew,.hv-ref-visit .hv-ref-actions .hv-ref-respond,.jp-register,.pp-primary-action,.rhr-banner-more,.crx-process-actions .crx-action):not(.danger){
+ background:var(--mesa-ink-button)!important;color:white!important;border-color:var(--mesa-ink-button)!important;box-shadow:none!important;border-radius:7px!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui .view .jp-register :is(strong,small){color:white!important;text-shadow:none!important}
+#talcsys-app#talcsys-app #hvSamplesReview [data-review-confirm],
+#talcsys-app#talcsys-app .hv-tracking-dialog .hv-track-update{background:var(--mesa-ink-button)!important;color:white!important;box-shadow:none!important}
+#talcsys-app#talcsys-app #hvSamplesReview [data-review-feedback]:not(:empty){padding:8px 10px;border-radius:5px;background:var(--mesa-wash);color:var(--mesa-ink)}
+#talcsys-app#talcsys-app #hvSamplesReview [data-pulso-sync="pending"]:not(:empty){background:#fff2d9;color:#754400}
+#talcsys-app#talcsys-app #hvSamplesReview [data-pulso-sync="unconfirmed"]:not(:empty){background:#fbe9ed;color:#8c2438}
+#talcsys-app#talcsys-app .hv-tracking-dialog .hv-track-brand{background:white!important;color:var(--mesa-ink)!important}
+#talcsys-app#talcsys-app .hv-tracking-dialog .hv-track-brand :is(strong,span,button){color:var(--mesa-ink)!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-reports :is(.rhr-kpis,.rhr-report-tiles){display:none!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready>.hp-dashboard-flow>.hp-home-heading,
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready>.hp-dashboard-flow>:is(.cc-today,.dl-live-access-details,.frc-home-tabs,.hp-extra-actions,.hp-dashboard-core,.hp-dashboard-extra,.cm-launchpad){
+ display:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready :is(#ccToday,.hp-home-heading){display:none!important}
+#talcsys-app .mesa-work[hidden],#talcsys-app .mesa-dock[hidden],#talcsys-app .mesa-search-button[hidden]{display:none!important}
+#talcsys-app .mesa-work{font-size:16px;line-height:1.4;color:var(--mesa-ink);max-width:1300px;margin:0 auto 14px}
+#talcsys-app .mesa-title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 0 18px}
+#talcsys-app .mesa-title h1{font-size:clamp(2.12rem,4vw,3.2rem)!important;font-weight:740;letter-spacing:-.05em;margin:.15em 0;line-height:1.02;color:var(--mesa-ink)!important}
+#talcsys-app .mesa-title p{margin:0}
+#talcsys-app .mesa-label{color:var(--mesa-muted);font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em}
+#talcsys-app .mesa-day{font-size:.85rem;border:1px solid var(--mesa-line);background:white;border-radius:5px;padding:6px 9px;white-space:nowrap}
+#talcsys-app .mesa-grid{display:grid;align-items:start;grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);gap:14px}
+#talcsys-app .mesa-panel{background:white;border:1px solid var(--mesa-line);border-radius:9px;min-width:0;overflow:hidden}
+#talcsys-app .mesa-panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--mesa-line);padding:12px 14px}
+#talcsys-app .mesa-panelhead h2{font-size:1.13rem;margin:0;color:var(--mesa-ink)!important;text-shadow:none!important}
+#talcsys-app .mesa-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;border-bottom:1px solid var(--mesa-line)}
+#talcsys-app :is(.mesa-button,.mesa-dock button,.mesa-row){font:inherit;color:var(--mesa-ink);background:white;border:1px solid var(--mesa-line);border-radius:7px;min-height:44px;padding:5px 9px;cursor:pointer}
+#talcsys-app .mesa-button{font-size:.88rem}
+#talcsys-app .mesa-button[aria-pressed="true"],#talcsys-app .mesa-dock button[aria-current="page"]{background:#e9edf2;border-color:#bdc6d1;font-weight:750}
+#talcsys-app .mesa-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--mesa-line);border-radius:0;min-height:64px;padding:9px 13px}
+#talcsys-app .mesa-row:first-child{border-top:0}
+#talcsys-app .mesa-row[aria-pressed="true"]{background:#eff2f6;box-shadow:inset 3px 0 #394c62}
+#talcsys-app .mesa-row-copy :is(strong,small){display:block;overflow-wrap:anywhere}
+#talcsys-app .mesa-row-copy small{color:var(--mesa-muted);margin-top:3px;font-size:.81rem}
+#talcsys-app .mesa-badge{display:inline-block;text-align:center;border-radius:5px;background:#eef1f5;color:#37465a;padding:4px 7px;font-weight:720;font-size:.77rem;max-width:128px;line-height:1.3}
+#talcsys-app .mesa-attention{background:#fff2d9;color:#754400}
+#talcsys-app :is(.mesa-empty,.mesa-muted){color:var(--mesa-muted);font-size:.9rem}
+#talcsys-app .mesa-empty{padding:13px 14px;margin:0}
+#talcsys-app .mesa-detail-body,#talcsys-app .mesa-dialog-body{display:grid;justify-items:start;align-items:start;gap:8px;padding:13px 15px}
+#talcsys-app .mesa-detail-body :is(h3,p){margin:0}
+#talcsys-app .mesa-primary{background:var(--mesa-ink-button);color:white;border-color:var(--mesa-ink-button);font-weight:750;min-width:135px;margin-top:5px}
+#talcsys-app .mesa-icon{display:grid;place-items:center;flex:none;width:19px;height:19px}
+#talcsys-app .mesa-icon svg{width:100%;height:100%}
+#talcsys-app#talcsys-app .mesa-search-button{display:flex;gap:6px;align-items:center;background:white!important;color:var(--mesa-ink)!important}
+#talcsys-app .mesa-dialog{border:1px solid var(--mesa-line);border-radius:10px;background:white;color:var(--mesa-ink);width:min(550px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;margin:auto}
+#talcsys-app .mesa-dialog::backdrop{background:#1a273871}
+#talcsys-app .mesa-dialog-body>:is(.mesa-button,.mesa-search-results,.mesa-input){width:100%}
+#talcsys-app .mesa-search-results{display:grid;gap:6px}
+#talcsys-app .mesa-input{min-height:44px;border:1px solid #adb8c6;border-radius:7px;padding:6px 9px;font:inherit;color:var(--mesa-ink)}
+#talcsys-app .mesa-dock{display:none}
+#talcsys-app :is(.mesa-button,.mesa-row,.mesa-input,.mesa-dock button):focus-visible{outline:3px solid #4a6382;outline-offset:-2px}
+#talcsys-app .pulso-process-detail[hidden]{display:none!important}
+#talcsys-app .pulso-process-detail{
+ background:white;border:1px solid var(--mesa-line);border-radius:9px;color:var(--mesa-ink);padding:14px;min-width:0;overflow-wrap:anywhere;
+}
+#talcsys-app .pulso-process-detail h2{margin:0;font-size:1.1rem}
+#talcsys-app .pulso-process-detail .crx-detail-head{display:flex;justify-content:space-between;align-items:center}
+#talcsys-app .pulso-process-detail .crx-close{min-width:44px;min-height:44px}
+#talcsys-app .pulso-process-detail .crx-detail-row{padding:6px 0;border-bottom:1px solid var(--mesa-line)}
+#talcsys-app .pulso-process-detail .crx-detail-row small{display:block;color:var(--mesa-muted)}
+#talcsys-app .pulso-process-detail .crx-detail-row strong{display:block;color:var(--mesa-ink)}
+@media (min-width:1050px){
+ #talcsys-app #view-clinical-processing .pulso-process-detail{grid-column:2;grid-row:1;position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto}
+ #talcsys-app #view-clinical-processing .pulso-process-detail:not([hidden])~.clinical-history-processing{grid-column:1/-1!important;grid-row:2}
+}
+@media (max-width:1049px){#talcsys-app .pulso-process-detail{display:none!important}}
+@media(max-width:760px),(orientation:landscape) and (max-height:700px) and (max-width:1400px) and (pointer:coarse){
+ #talcsys-app .mesa-title{display:grid;align-items:start}
+ #talcsys-app .mesa-day{justify-self:start}
+ #talcsys-app .mesa-grid{grid-template-columns:minmax(0,1fr)}
+ #talcsys-app .mesa-grid .mesa-detail{display:none}
+ #talcsys-app#talcsys-app body.mesa-ui .mesa-dock{display:flex;position:fixed;z-index:45;bottom:0;left:0;right:0;padding:4px 7px max(6px,env(safe-area-inset-bottom));gap:4px;background:white;border-top:1px solid var(--mesa-line)}
+ #talcsys-app .mesa-dock button{flex:1;min-width:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:.76rem;border-color:transparent;padding:3px 2px}
+ #talcsys-app#talcsys-app body.mesa-ui main.content{padding-bottom:max(72px,calc(64px + env(safe-area-inset-bottom)))!important}
+}
+@media print{#talcsys-app :is(.mesa-work,.mesa-dock,.mesa-dialog,.mesa-search-button,.pulso-process-detail){display:none!important}}
+#talcsys-app#talcsys-app body.mesa-ui #forestQuickSearch{display:none!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready .hp-dashboard-flow>*:not(#ccIndicators):not(#mesaWork){display:none!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready>.fr2-home-hero{display:none!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready .hp-dashboard-flow{margin-top:8px!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready #mesaWork{display:block!important;order:-200!important}
+#talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready #mesaWork[hidden]{display:none!important}
+#talcsys-app#talcsys-app body.mesa-ui .mesa-work :is(.mesa-title p,.mesa-detail-body p){color:var(--mesa-muted)!important}
+#talcsys-app#talcsys-app body.mesa-ui :is(#mesaWork,#mesaDialog,.pulso-process-detail) .mesa-primary{
+ background:var(--mesa-ink-button)!important;color:white!important;border-color:var(--mesa-ink-button)!important;
+ box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.mesa-ui #mesaWork .mesa-row{min-height:56px!important;border-radius:0!important}
+#talcsys-app#talcsys-app body.mesa-ui #mesaWork .mesa-tabs button{font-size:.82rem!important;min-height:40px!important;padding:5px 7px!important}
+#talcsys-app#talcsys-app body.mesa-ui #sidebar .drawer-brand-copy small{color:var(--mesa-muted)!important}

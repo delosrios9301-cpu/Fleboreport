@@ -641,7 +641,8 @@
   const command=tds[7]?.querySelector('button[onclick]');
   const m=command?.getAttribute('onclick')?.match(/\(['"]([^'"]+)['"]\)/);
   const samples=data()?.clinicalSamples||[];
-  if(m)return samples.find(s=>String(s.id)===m[1]||String(s.cloudId)===m[1])||null;
+  const rowId=row.dataset.clinicalFastId||row.querySelector('[data-clinical-sample]')?.dataset.clinicalSample;
+  if(rowId||m){const id=rowId||m[1];return samples.find(s=>String(s.id)===id||String(s.cloudId)===id)||null;}
   // Algunos permisos no muestran acciones originales: resolver por campos
   // de la fila y exigir coincidencia única para evitar editar otro tubo.
   const rowStudy=String(tds[0]?.firstChild?.textContent||'').trim();
@@ -659,19 +660,43 @@
   });
   return matches.length===1?matches[0]:null;
  }
- function showSampleDetails(row,sample){
+ const wideDetail=window.matchMedia('(min-width: 1050px)');
+ let processDetailTrigger=null,processDetailSample='',processDetailScope='';
+ const detailScope=()=>{
+  const a=window.FleboAuth;
+  return a?.accessVerified===true&&a.user?.id&&a.membership?.active===true&&window.fleboCan?.('processing','view')?
+   [a.user.id,a.membership.workspace_id,a.membership.role].join('|'):'';
+ };
+ function clearProcessDetail(restoreFocus=false){
+  const pane=get('pulsoProcessDetail');
+  if(!pane||pane.hidden)return;
+  pane.hidden=true;pane.replaceChildren();
+  const original=processDetailTrigger;processDetailTrigger=null;processDetailSample='';processDetailScope='';
+  if(original){original.setAttribute('aria-expanded','false');if(restoreFocus&&original.isConnected)original.focus();}
+ }
+ function showSampleDetails(row,sample,trigger,retained=false){
   const tds=Array.from(row.children);
-  const modal=node('div','crx-detail-overlay');
-  modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
-  modal.setAttribute('aria-label','Detalle de muestra');
-  const card=node('section','crx-detail-dialog');
-  const top=node('div','crx-detail-head');
-  top.append(node('h2','','Detalle de la muestra'));
+  const pane=get('pulsoProcessDetail');
+  const inPane=wideDetail.matches&&pane&&get('view-clinical-processing')?.classList.contains('active');
+  const modal=inPane?null:node('div','crx-detail-overlay');
+  if(modal){
+   modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+   modal.setAttribute('aria-labelledby','pulsoSampleDialogTitle');
+  }
+  const card=node('section',inPane?'pulso-process-copy':'crx-detail-dialog');
+  const top=node('div','crx-detail-head'),title=node('h2','','Detalle de la muestra');
+  if(!inPane)title.id='pulsoSampleDialogTitle';
+  top.append(title);
   const dismiss=node('button','crx-close','×');dismiss.type='button';dismiss.setAttribute('aria-label','Cerrar detalle');
-  const close=()=>{modal.remove();document.removeEventListener('keydown',onKey);};
+  const close=()=>{
+   if(inPane){clearProcessDetail(true);return;}
+   modal.remove();document.removeEventListener('keydown',onKey);
+   if(trigger?.isConnected)trigger.focus();
+  };
   const onKey=e=>{if(e.key==='Escape')close();};
-  dismiss.addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});
-  document.addEventListener('keydown',onKey);
+  dismiss.addEventListener('click',close);
+  if(modal){modal.addEventListener('click',e=>{if(e.target===modal)close();});document.addEventListener('keydown',onKey);}
+  else card.addEventListener('keydown',onKey);
   top.append(dismiss);card.append(top);
   const names=['Estudio y sujeto','Visita y tipo de muestra','Toma y recepción','Recipientes','Alícuotas','Estado','Responsables y fechas'];
   tds.slice(0,7).forEach((c,i)=>{
@@ -683,7 +708,27 @@
    if(sample.processingNotes)card.append(node('p','crx-detail-notes',sample.processingNotes));
    if(sample.notes)card.append(node('p','crx-detail-notes',sample.notes));
   }
-  modal.append(card);document.body.appendChild(modal);dismiss.focus();
+  const original=Array.from(tds[7]?.querySelectorAll('button[onclick]')||[]).find(b=>!b.classList.contains('danger')&&!b.hidden&&!b.disabled&&b.getAttribute('aria-hidden')!=='true');
+  const status=sample&&stateOf(sample);
+  if(original&&['PENDIENTE_PROCESO','PROCESANDO','ALMACENAMIENTO_TEMPORAL'].includes(status)&&
+    (window.fleboCan?.('processing','edit')||window.fleboCan?.('processing','create'))){
+   const action=node('button','mesa-button mesa-primary',original.textContent.trim());action.type='button';
+   action.addEventListener('click',()=>{
+    if(!original.isConnected||original.hidden||original.disabled||original.getAttribute('aria-hidden')==='true')return;
+    if(!(window.fleboCan?.('processing','edit')||window.fleboCan?.('processing','create')))return;
+    close();original.click();
+   });
+   card.append(action);
+  }
+  if(inPane){
+   if(!retained)clearProcessDetail();
+   else if(processDetailTrigger!==trigger)processDetailTrigger?.setAttribute('aria-expanded','false');
+   processDetailTrigger=trigger;
+   processDetailSample=String(sample?.id||'');processDetailScope=detailScope();
+   if(trigger?.hasAttribute('aria-expanded'))trigger.setAttribute('aria-expanded','true');
+   pane.replaceChildren(card);pane.hidden=false;
+  }else{modal.append(card);document.body.appendChild(modal);}
+  if(!retained)dismiss.focus({preventScroll:true});
  }
 
  // Gestión de muestras almacenadas. Estos permisos los determina Supabase,
@@ -826,7 +871,7 @@
    }
   });
   document.body.appendChild(modal);document.addEventListener('keydown',onKey);
-  dismiss.focus({preventScroll:true});
+  if(!retained)dismiss.focus({preventScroll:true});
  }
  function makeSwipeCard(card,sample){
   if(!storedSample(sample)||(!management.can_edit&&!management.can_delete))return card;
@@ -892,6 +937,9 @@
   if(!processingInitialized)return;
   const tbody=get('clinicalQueueRows'),host=get('crxProcessCards');
   if(!tbody||!host)return;
+  const keep=processDetailScope&&processDetailScope===detailScope()&&get('view-clinical-processing')?.classList.contains('active')?processDetailSample:'';
+  if(!keep)clearProcessDetail();
+  let keepRow=null;
   const rows=Array.from(tbody.querySelectorAll('tr')),fragment=document.createDocumentFragment();
   if(!rows.length)fragment.append(noData('No hay muestras para estos filtros. Las muestras aprobadas aparecen aquí.'));
   rows.forEach((row,index)=>{
@@ -904,6 +952,7 @@
    const theme=final?'mint':temporary?'cyan':processing?'violet':'blue';
    const logo=final?'check':temporary?'database':'tubes';
    const card=cardBase(theme);card.classList.add('crx-processing-card');
+   if(sample?.id)card.dataset.mesaSample=String(sample.id);
    const emblem=node('span','crx-card-emblem');emblem.append(svg(logo));
    const info=node('div','crx-process-identity');
    const subject=c[0]?.querySelector('strong')?.textContent.trim()||'Sujeto';
@@ -926,15 +975,19 @@
    const label=final?'Revisar':temporary?'Actualizar estado':processing?'Pasar a temporal':'Iniciar';
    if(original)actions.append(primaryButton(original,label));
    else{
-    const b=node('button','crx-action','Revisar');b.type='button';b.addEventListener('click',()=>showSampleDetails(row,sample));
+    const b=node('button','crx-action','Revisar');b.type='button';b.addEventListener('click',()=>showSampleDetails(row,sample,b));
     actions.appendChild(b);
    }
    const detail=node('button','crx-detail-link','Ver ficha');
-   detail.type='button';detail.addEventListener('click',()=>showSampleDetails(row,sample));
+   detail.type='button';detail.setAttribute('aria-expanded','false');detail.setAttribute('aria-controls','pulsoProcessDetail');
+   detail.addEventListener('click',()=>showSampleDetails(row,sample,detail));
+   if(keep&&String(sample?.id)===keep)keepRow={row,sample,detail};
    info.appendChild(detail);
    card.append(emblem,info,middle,actions);fragment.append(makeSwipeCard(card,sample));
   });
   host.replaceChildren(fragment);
+  if(keepRow)showSampleDetails(keepRow.row,keepRow.sample,keepRow.detail,true);
+  else if(keep)clearProcessDetail();
   const count=get('crxProcessTotal');if(count)count.textContent='('+rows.length+')';
   const pending=get('crxPendingCount');if(pending)pending.textContent=get('clinicalQueueKpiReceived')?.textContent||'0';
   const updated=get('crxLastUpdated');if(updated)updated.textContent='Actualizado: '+new Date().toLocaleTimeString('es-PA',{hour:'2-digit',minute:'2-digit'});
@@ -1011,6 +1064,12 @@
   panel.insertBefore(quickbar,sourceTable);
   panel.insertBefore(listbar,sourceTable);
   panel.insertBefore(cards,sourceTable);
+  const detail=node('aside','pulso-process-detail');
+  detail.id='pulsoProcessDetail';detail.hidden=true;detail.setAttribute('aria-label','Detalle de la muestra');
+  panel.after(detail);
+  wideDetail.addEventListener('change',()=>clearProcessDetail());
+  new MutationObserver(()=>{if(root.hidden||!root.classList.contains('active'))clearProcessDetail();})
+   .observe(root,{attributes:true,attributeFilter:['class','hidden']});
   root.classList.add('crx-ready');
   processingInitialized=true;
   renderProcessingCards();
@@ -1019,6 +1078,28 @@
   const kpiValue=get('clinicalQueueKpiReceived');
   if(kpiValue)new MutationObserver(()=>{const pill=get('crxPendingCount');if(pill)pill.textContent=kpiValue.textContent;}).observe(kpiValue,{childList:true,characterData:true,subtree:true});
  }
+ // Abrir la ficha real desde la Mesa, sin crear transiciones alternativas.
+ window.FleboMesaClinicalOpen=function(id,section){
+  const a=window.FleboAuth,s=data(),v=get('view-'+section);
+  const permission=section==='clinical-studies'?'studies':section==='clinical-processing'?'processing':null;
+  if(!permission||!v?.classList.contains('active')||a?.accessVerified!==true||
+   s?._clinicalCloudSyncUser!==a.user?.id||s?._clinicalCloudSyncWorkspace!==a.membership?.workspace_id||
+   s?._clinicalCloudSyncRole!==a.membership?.role||!window.fleboCan?.(permission,'view'))return;
+  if(section==='clinical-studies'){
+   currentStudyTab('revision');
+   if(reviewAllowed())openClinicalReviewCard(id);
+   return;
+  }
+  function find(){return [...v.querySelectorAll('[data-mesa-sample]')].find(x=>x.dataset.mesaSample===String(id));}
+  const card=find();
+  if(card){card.querySelector('.crx-detail-link')?.click();return;}
+  const host=get('crxProcessCards'),owner=a.user.id;if(!host)return;
+  const waiting=new MutationObserver(()=>{
+   if(!v.classList.contains('active')||window.FleboAuth?.user?.id!==owner||window.FleboAuth?.membership?.workspace_id!==s._clinicalCloudSyncWorkspace){waiting.disconnect();return;}
+   const current=find();if(current){waiting.disconnect();current.querySelector('.crx-detail-link')?.click();}
+  });
+  waiting.observe(host,{childList:true});setTimeout(()=>waiting.disconnect(),2500);
+ };
  let permissionRetries=0,permissionRetryTimer=null;
  function pollPermissions(){
   if(window.FleboClinicalCloud?.ready){permissionRetries=0;loadManagementPermissions();return;}
