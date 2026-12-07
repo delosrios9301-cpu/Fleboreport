@@ -1,8 +1,8 @@
 {
-  "versionCode": 39,
-  "versionName": "2.28",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.28",
-  "notes": "Mesa de trabajo con acentos azul y lavanda y 12 grupos de indicadores visibles según permisos.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.28/FleboReport-2.28.apk",
-  "sha256": "caa3b7294e0616b44000b5679415002435c7f718dbc8968cee2ca15a8448c422"
+  "versionCode": 40,
+  "versionName": "2.29",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.29",
+  "notes": "Recepción por escaneo y seguimiento de tubos y alícuotas desde Mesa de trabajo.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.29/FleboReport-2.29.apk",
+  "sha256": "0d49a4075d2c88634e127cc97da4b342a422a00c203a2e72aedc3d66d9ea0f82"
 }
