@@ -7,7 +7,7 @@
  if(root)root.FleboLiveDashboardCore=core;
 })(typeof window!=='undefined'?window:null,function(){
  'use strict';
- const LABELS={pending_acceptance:'Pendiente',accepted:'Aceptado',en_route:'En camino',on_site:'En domicilio',samples_taken:'Muestras tomadas',completed:'Finalizado',cancelled:'Cancelado',rejected:'Rechazado',not_performed:'No realizado'};
+ const LABELS={pending_assignment:'Sin asignar',at_home:'En domicilio',rescheduled:'Reprogramado',pending_acceptance:'Pendiente',accepted:'Aceptado',en_route:'En camino',on_site:'En domicilio',samples_taken:'Muestras tomadas',completed:'Finalizado',cancelled:'Cancelado',rejected:'Rechazado',not_performed:'No realizado'};
  function day(value){
   const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Panama',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
@@ -46,7 +46,7 @@
   const completeDay=v=>day(v.completed_at||v.updated_at||v.scheduled_at);
   const countBy={};
   for(const v of visits||[])countBy[v.status]=(countBy[v.status]||0)+1;
-  const active=visits?visits.filter(v=>['pending_acceptance','accepted','en_route','on_site','samples_taken'].includes(v.status)).length:null;
+  const active=visits?visits.filter(v=>!v.archived_at&&['pending_assignment','pending_acceptance','accepted','en_route','on_site','at_home','samples_taken','rescheduled'].includes(v.status)).length:null;
   const patientIds=patients?new Set(patients.map(p=>p.id)) :null;
   const attendedSet=new Set();
   if(completed)for(const v of completed)if(v.patient_id)attendedSet.add(v.patient_id);
@@ -55,7 +55,12 @@
   const collected=homeTests?homeTests.filter(t=>t.status==='collected').reduce((n,t)=>n+Math.max(1,Number(t.quantity)||1),0):null;
   const additionalTaken=attentionTests?attentionTests.filter(t=>t.status==='completed'||t.status==='performed').length:null;
   const testsTaken=(collected!==null&&additionalTaken!==null)?collected+additionalTaken:null;
-  const processed=samples?samples.filter(s=>!!s.processed_at||['Procesada','Almacenada'].includes(s.status)||/proces|almacen|congelador/i.test(s.workflow_status||'')).length:null;
+  const stateIs=(s,...states)=>states.includes(String(s.workflow_status||'').toUpperCase());
+  const processed=samples?samples.filter(s=>!!s.processed_at||['Procesada','Almacenada','Almacenamiento temporal'].includes(s.status)||stateIs(s,'ALMACENAMIENTO_TEMPORAL','CONGELADOR_DEFINITIVO')).length:null;
+  const review=samples?samples.filter(s=>stateIs(s,'REGISTRADO','EN_REVISION')||(!s.workflow_status&&['Recibida','En revisión'].includes(s.status))).length:null;
+  const waiting=samples?samples.filter(s=>stateIs(s,'PENDIENTE_PROCESO')||(!s.workflow_status&&s.status==='Pendiente de procesamiento')).length:null;
+  const underway=samples?samples.filter(s=>stateIs(s,'PROCESANDO')||(!s.workflow_status&&s.status==='Procesando')).length:null;
+  const temporary=samples?samples.filter(s=>stateIs(s,'ALMACENAMIENTO_TEMPORAL')||(!s.workflow_status&&s.status==='Almacenamiento temporal')).length:null;
   const definitive=samples?samples.filter(s=>s.status==='Almacenada'||/definitiv|congelador/i.test(s.workflow_status||'')).length:null;
   const invoiceRows=Array.isArray(invoices)?invoices.filter(x=>day(x.issued_at).slice(0,7)===currentMonth):null;
   const currencies=invoiceRows?[...new Set(invoiceRows.map(x=>x.currency||'USD'))]:[];
@@ -69,11 +74,13 @@
    homeActive:active,homeStatuses:visits?countBy:null,homeDates:completed?dates:null,
    homeArchived:visits?visits.filter(v=>!!v.archived_at).length:null,
    testsTaken,homeTestsCollected:collected,homeTestsPending:homeTests?homeTests.filter(t=>t.status==='pending').length:null,
-   studies:studies??null,samples:metric(samples),processed,definitive,
-   journeys:cloudCount(metric(journeys),legacy?.journeys),reports:cloudCount(reports,legacy?.reports),
+   studies:studies??null,samples:metric(samples),processed,definitive,review,waiting,underway,temporary,
+   catalog:data.catalog??null,pushUnread:data.pushUnread??null,slaUnread:data.slaUnread??null,
+   audits:data.audits??null,sites:data.sites??null,users:data.users??null,
+   journeys:cloudCount(Number.isFinite(journeys)?journeys:metric(journeys),legacy?.journeys),reports:cloudCount(reports,legacy?.reports),
    companies:cloudCount(companies,legacy?.companies),participations:legacy?.participations??null,
    revenue,revenueCurrency:currencies.length===1?currencies[0]:'USD',
-   invoiceCount:metric(invoices),attentionCount:metric(attentions),
+   invoiceCount:metric(invoiceRows),attentionCount:metric(attentions),
    testKinds:homeTests?Object.entries(byTests).map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count).slice(0,8):null,
    clinicalStatuses:samples?statuses:null,patientTimeline:patients?patients.map(p=>day(p.created_at)).filter(Boolean):null,
    currentDay};
@@ -85,12 +92,26 @@
  if(typeof window==='undefined'||typeof document==='undefined')return;
  const core=window.FleboLiveDashboardCore;if(!core)return;
  const $=id=>document.getElementById(id);
- let data=null,verifiedWorkspace='',inflight=null,lastFetch=0,seq=0,timer=0,lastError='',installed=false,refreshAfterInflight=false;
+ let data=null,verifiedWorkspace='',verifiedActor='',inflight=null,lastFetch=0,seq=0,timer=0,lastError='',installed=false,refreshAfterInflight=false;
  let legacyMemo={workspace:'',revision:null,counts:null};
  const attr=(el,key,val)=>el.setAttribute(key,val);
  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
  function onHome(){return !!$('view-home')?.classList.contains('active');}
- function auth(){const a=window.FleboAuth,m=a?.membership;if(!a?.client||!a?.user||!m?.workspace_id||m.active!==true)return null;return{client:a.client,workspace:m.workspace_id};}
+ const MODULES=['dashboard','domicilios','patients','studies','processing','journeys','catalog','companies','reports','audit','settings'];
+ function auth(){
+  const a=window.FleboAuth,m=a?.membership,can=window.fleboCan;
+  if(a?.accessVerified!==true||!a.client||!a.user?.id||!m?.workspace_id||m.active!==true||typeof can!=='function')return null;
+  const grants=Object.fromEntries(MODULES.map(k=>[k,Boolean(can(k,'view'))]));
+  if(!grants.dashboard)return null;
+  grants.settings=grants.settings&&m.role==='admin';
+  // No hay un módulo de finanzas independiente en este espacio; no inferir permiso a partir de ver Reportes.
+  grants.finance=m.role==='admin';
+  const user=a.user.id,workspace=m.workspace_id;
+  return {client:a.client,user,workspace,grants,key:JSON.stringify([user,workspace,m.role,grants])};
+ }
+ function currentData(){
+  const a=auth();return a&&a.key===verifiedActor?data:null;
+ }
  let dashboardView='overview';
  function selectDashboardView(mode){
   if(!['overview','home','clinical'].includes(mode))return;
@@ -147,9 +168,10 @@
     button.addEventListener('keydown',event=>{
      if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
      event.preventDefault();
-     const order=['overview','home','clinical'],index=order.indexOf(id);
+     const order=[...tabs.querySelectorAll('[data-dl-tab]:not([hidden])')].map(b=>b.dataset.dlTab),index=order.indexOf(id);
+     if(!order.length)return;
      const next=event.key==='Home'?order[0]:event.key==='End'?order[2]
-      :order[(index+(event.key==='ArrowRight'?1:2))%3];
+      :order[(index+(event.key==='ArrowRight'?1:order.length-1))%order.length];
      selectDashboardView(next);
      tabs.querySelector('[data-dl-tab="'+next+'"]')?.focus();
     });
@@ -184,7 +206,9 @@
    const summary=el('summary','','Ver todos los indicadores');
    summary.setAttribute('aria-label','Mostrar u ocultar los indicadores detallados');
    const rows=el('div','dl-live-metrics');rows.id='dlLiveCards';
-   details.append(summary,rows);p.append(details);
+   details.append(summary,rows);
+   // Primero las cifras; debajo, las gráficas navegables sin duplicar el resumen.
+   p.insertBefore(details,quick);
    selectDashboardView(dashboardView);
   }
   const flow=home.querySelector('.hp-dashboard-flow');
@@ -200,6 +224,10 @@
    else (flow||home).prepend(indicator);
   }
   if(p.parentElement!==indicator)indicator.append(p);
+  if(home.querySelector('#mesaWork')){
+   indicator.open=true;
+   const details=$('dlLiveDetails');if(details)details.open=true;
+  }
   const launch=flow?.querySelector('.cm-launchpad');
   if(launch&&!launch.closest('.dl-live-access-details')){
    const access=el('details','dl-live-access-details');
@@ -227,7 +255,7 @@
  }
  function currency(n,c){if(n==null)return null;try{return new Intl.NumberFormat('es-PA',{style:'currency',currency:c||'USD',maximumFractionDigits:2}).format(n)}catch(_){return String(n)}}
  function paintKpis(){
-  const d=data;
+  const d=currentData();
   setKpi(0,'Pacientes totales',d?.patients??null,'Expedientes activos en nube');
   setKpi(1,'Pacientes atendidos',d?.attended??null,'Pacientes únicos atendidos');
   setKpi(2,'Empresas registradas',d?.companies??null,'Registros en nube');
@@ -251,43 +279,57 @@
   return value===null||value===undefined?'—':String(value);
  }
  function paintHighlights(){
-  const d=data;
+  const d=currentData();
   for(const [id,value] of [
    ['dlQuickPatients',d?.patients],['dlQuickHomes',d?.homeCompleted],
-   ['dlQuickTests',d?.testsTaken],['dlQuickProcessed',d?.processed]
+   ['dlQuickTests',d?.testsTaken],['dlQuickProcessed',auth()?.grants.processing?d?.processed:null]
   ]){
    const node=$(id);if(node&&node.textContent!==readable(value))node.textContent=readable(value);
   }
  }
  function paintDetails(){
   const host=$('dlLiveCards');if(!host)return;
-  const d=data;
-  const metrics=[
-   ['Pacientes registrados',d?.patients,'Expedientes activos'],
-   ['Pacientes atendidos',d?.attended,'Personas únicas'],
-   ['Domicilios finalizados',d?.homeCompleted,'Incluye archivados'],
-   ['Domicilios activos',d?.homeActive,'En agenda o ejecución'],
-   ['Finalizados hoy',d?.homeToday,'Fecha de Panamá'],
-   ['Finalizados este mes',d?.homeMonth,'Fecha de Panamá'],
-   ['Pruebas domiciliarias tomadas',d?.homeTestsCollected,'Muestras registradas'],
-   ['Pruebas domiciliarias pendientes',d?.homeTestsPending,'Sin marcar como tomadas'],
-   ['Estudios clínicos',d?.studies,'Protocolos en nube'],
-   ['Muestras clínicas',d?.samples,'Registros de muestra'],
-   ['Muestras procesadas',d?.processed,'Etapas de procesamiento'],
-   ['Almacenamiento definitivo',d?.definitive,'Muestras almacenadas'],
-   ['Jornadas',d?.journeys,'Jornadas consolidadas de la nube'],
-   ['Participaciones en jornada',d?.participations,'Registros vigentes de jornada'],
-   ['Empresas',d?.companies,'Empresas en nube'],
-   ['Reportes',d?.reports,'Documentos generados'],
-   ['Ingresos del mes',d?currency(d.revenue,d.revenueCurrency):null,'Facturas del mes']
+  const a=auth(),d=currentData(),g=a?.grants||{};
+  const groups=[
+   ['domicilios','Domicilios','azul',[
+    ['Registrados','homeTotal'],['Activos','homeActive'],['Finalizados hoy','homeToday'],
+    ['Finalizados este mes','homeMonth'],['Finalizados históricos','homeCompleted'],['Archivados','homeArchived'],
+    ['Pruebas tomadas','homeTestsCollected'],['Pruebas pendientes','homeTestsPending']]],
+   ['patients','Pacientes y atenciones','azul',[
+    ['Expedientes activos','patients'],['Pacientes atendidos','attended','domicilios'],['Atenciones individuales','attentionCount'],['Pruebas tomadas en total','testsTaken','domicilios']]],
+   ['journeys','Jornada','violeta',[
+    ['Jornadas registradas','journeys'],['Participaciones','participations']]],
+   ['studies','Estudios y recepción','violeta',[
+    ['Estudios clínicos','studies'],['Muestras por revisar','review']]],
+   ['processing','Procesamiento y almacenamiento','violeta',[
+    ['Muestras clínicas','samples'],['Por iniciar','waiting'],['Procesando','underway'],
+    ['Procesadas','processed'],['En temporal','temporary'],['En definitivo','definitive']]],
+   ['catalog','Catálogo','azul',[['Pruebas activas del catálogo central','catalog']]],
+   ['companies','Empresas','azul',[['Empresas registradas','companies']]],
+   ['reports','Reportes','violeta',[['Reportes guardados','reports']]],
+   ['finance','Facturación','azul',[['Ingresos del mes','revenue'],['Facturas del mes','invoiceCount']]],
+   ['audit','Historial y auditoría','violeta',[['Eventos registrados','audits']]],
+   ['settings','Configuración','azul',[['Usuarios activos','users'],['Sedes activas','sites']]],
+   ['dashboard','Mis avisos','violeta',[['Notificaciones sin leer','pushUnread'],['Alertas pendientes','slaUnread']]]
   ];
+  const allowed=groups.filter(([key])=>g[key]);
+  const signature=JSON.stringify([a?.key,allowed.map(([key,label,tone,items])=>[key,items.map(([,value])=>d?.[value])]),d?.revenueCurrency]);
+  if(host.dataset.indicatorSignature===signature)return;
+  host.dataset.indicatorSignature=signature;
   const next=document.createDocumentFragment();
-  for(const [label,value,description] of metrics){
-   const row=el('div','dl-live-metric');
-   const copy=el('div','dl-live-metric-copy');
-   copy.append(el('span','',label),el('small','',description));
-   row.append(copy,el('strong','',readable(value)));next.append(row);
+  for(const [key,name,tone,metrics] of allowed){
+   const panel=el('section','dl-metric-group');panel.dataset.mesaTone=tone;
+   panel.append(el('h3','',name));
+   for(const [label,field,also] of metrics){
+    if(also&&!g[also])continue;
+    const row=el('div','dl-live-metric'),copy=el('div','dl-live-metric-copy');
+    let value=d?.[field];if(field==='revenue')value=currency(value??null,d?.revenueCurrency);
+    copy.append(el('span','',label));
+    row.append(copy,el('strong','',readable(value)));panel.append(row);
+   }
+   next.append(panel);
   }
+  if(!allowed.length)next.append(el('p','dl-live-empty','Verifica tu sesión para ver los indicadores autorizados.'));
   host.replaceChildren(next);
  }
  function donutChart(host,records,centerLabel){
@@ -295,7 +337,7 @@
   if(!records){host.append(el('p','dl-live-empty','Sin datos verificados para este gráfico.'));return;}
   const valid=records.filter(x=>x&&Number(x.count)>0);
   if(!valid.length){host.append(el('p','dl-live-empty','Sin actividad registrada en este período.'));return;}
-  const colors=['#0e8a81','#6680d7','#e5a04d','#a26abd','#4eacc0','#c75b74','#78945b','#c68b69','#677687'];
+  const colors=['#245584','#76509d','#9a5e10','#84a5c9','#967aba','#974a5c','#5d79ab','#b27a63','#677687'];
   const total=valid.reduce((n,x)=>n+Number(x.count),0);
   const layout=el('div','dl-live-donut-layout');
   const ring=el('div','dl-live-donut');
@@ -336,7 +378,13 @@
  }
  function paint(){
   ensurePanel();if(!$('ccIndicators')?.open)return;paintKpis();paintHighlights();paintDetails();
-  const d=data;
+  const d=currentData(),g=auth()?.grants||{};
+  const tabs=$('dlLiveTabs');
+  for(const [id,allowed] of [['home',g.domicilios],['clinical',g.studies||g.processing]]){
+   const b=tabs?.querySelector('[data-dl-tab="'+id+'"]');if(b)b.hidden=!allowed;
+   if(!allowed&&dashboardView===id)selectDashboardView('overview');
+  }
+  $('dlLiveStatuses')?.closest('.dl-live-chart')?.toggleAttribute('hidden',!g.domicilios);
   const status=$('dlLiveVisitSummary');
   if(status)status.textContent=d
    ?'Finalizados: '+readable(d.homeCompleted)+' · Hoy: '+readable(d.homeToday)
@@ -355,16 +403,16 @@
   const modules=[
    ['Pacientes',d.patients],['Domicilios finalizados',d.homeCompleted],
    ['Pruebas tomadas',d.testsTaken],['Jornadas',d.journeys],
-   ['Muestras clínicas',d.samples],['Reportes',d.reports]
+   ['Muestras clínicas',g.processing?d.samples:null],['Reportes',d.reports]
   ];
   chartRows($('dlLiveModules'),modules.filter(([_,value])=>value!==null&&value!==undefined)
    .map(([name,count])=>({name,count})));
   paintDailyChart($('dlLiveDays'),d.homeDates);
   chartRows($('dlLiveTests'),d.testKinds);
-  donutChart($('dlLiveClinical'),d.clinicalStatuses,'muestras');
+  donutChart($('dlLiveClinical'),g.processing?d.clinicalStatuses:null,'muestras');
   const clinicalMetrics=[
-   ['Muestras recibidas',d.samples],['Procesadas',d.processed],
-   ['Almacenadas definitivamente',d.definitive],['Estudios clínicos',d.studies]
+   ['Por revisar',g.studies?d.review:null],['Procesadas',g.processing?d.processed:null],
+   ['Almacenadas definitivamente',g.processing?d.definitive:null],['Estudios clínicos',d.studies]
   ];
   chartRows($('dlLiveClinicalBars'),clinicalMetrics.filter(([_,count])=>count!==null&&count!==undefined)
    .map(([name,count])=>({name,count})));
@@ -382,56 +430,78 @@
   }
   throw new Error('La consulta de '+table+' supera 10000 registros; no usar resultados parciales.');
  }
- async function count(client,ws,table,extra){
-  let q=client.from(table).select('id',{count:'exact',head:true}).eq('workspace_id',ws);
+ async function count(client,ws,table,extra,key='id'){
+  let q=client.from(table).select(key,{count:'exact',head:true}).eq('workspace_id',ws);
   if(extra)q=extra(q);
   const res=await q;if(res.error)throw new Error(table+': '+res.error.message);
   return res.count;
  }
  // Fuentes relacionales + estado modular del servidor. La caché de revisión
  // evita bajar el catálogo completo cada vez que se consultan los indicadores.
- async function legacyCloudCounts(client,ws){
+ async function legacyCloudCounts(client,ws,actor){
   const meta=await client.rpc('get_workspace_shared_app_state_meta',{p_workspace_id:ws});
   if(meta.error)throw new Error('No se pudo verificar el estado compartido: '+meta.error.message);
   const metaRow=Array.isArray(meta.data)?meta.data[0]:meta.data;
   const rev=metaRow?.revision??0;
-  if(legacyMemo.workspace===ws&&legacyMemo.revision===rev&&legacyMemo.counts)return legacyMemo.counts;
+  if(legacyMemo.workspace===actor&&legacyMemo.revision===rev&&legacyMemo.counts)return legacyMemo.counts;
   let response=await client.rpc('get_workspace_modular_snapshot',{p_workspace_id:ws});
   if(response.error)response=await client.rpc('get_workspace_shared_app_state',{p_workspace_id:ws});
   if(response.error)throw new Error('No se pudo leer el estado modular: '+response.error.message);
   const row=Array.isArray(response.data)?response.data[0]:response.data;
   const counts=core.legacyFromState(row?.state||{});
-  legacyMemo={workspace:ws,revision:rev,counts};
+  if(auth()?.key===actor)legacyMemo={workspace:actor,revision:rev,counts};
   return counts;
+ }
+ async function auditCount(client,ws){
+  const r=await client.rpc('search_audit_logs',{p_workspace_id:ws,p_search:null,p_module:null,p_action:null,p_actor:null,p_site_id:null,p_from:null,p_to:null,p_limit:1,p_offset:0});
+  if(r.error)throw r.error;
+  return Number(r.data?.[0]?.total_count||0);
+ }
+ function maskLegacy(legacy,g){
+  if(!legacy)return null;
+  return {companies:g.companies?legacy.companies:null,reports:g.reports?legacy.reports:null,
+   journeys:g.journeys?legacy.journeys:null,participations:g.journeys?legacy.participations:null};
  }
  async function refresh(force=false){
   ensurePanel();if(!$('ccIndicators')?.open||(!onHome()&&!force))return false;
   const session=auth();
   if(!session){
-   data=null;verifiedWorkspace='';lastFetch=0;paintKpis();
+   data=null;verifiedWorkspace='';verifiedActor='';lastFetch=0;paint();
    setStatus('Esperando autenticación y permisos. Los datos locales no se usan como indicadores.');
    return false;
   }
-  if(verifiedWorkspace!==session.workspace){verifiedWorkspace=session.workspace;legacyMemo={workspace:'',revision:null,counts:null};data=null;lastFetch=0;seq++;paintKpis();}
-  if(inflight){if(force)refreshAfterInflight=true;return inflight;}
-  if(!force&&Date.now()-lastFetch<30000){paint();return true;}
+  if(verifiedActor!==session.key){verifiedWorkspace=session.workspace;verifiedActor=session.key;legacyMemo={workspace:'',revision:null,counts:null};data=null;lastFetch=0;seq++;paint();}
+  if(inflight){if(!lastFetch)refreshAfterInflight=true;return inflight;}
+  if(!force&&Date.now()-lastFetch<30000)return true;
   const ws=session.workspace,client=session.client,stamp=++seq,btn=$('dlLiveRefresh');
   if(btn)btn.disabled=true;
   setStatus('Consultando los registros reales de Supabase…');
-  const calls={
-   home:rows(client,ws,'home_visits','id,status,patient_id,scheduled_at,completed_at,updated_at,archived_at'),
-   patients:rows(client,ws,'patients','id,created_at',q=>q.is('archived_at',null)),
-   homeTests:rows(client,ws,'home_visit_tests','id,home_visit_id,test_name,status,quantity'),
-   attentions:rows(client,ws,'attentions','id,patient_id,attention_date'),
-   attentionTests:rows(client,ws,'attention_tests','id,status'),
-   samples:rows(client,ws,'clinical_samples','id,status,workflow_status,processed_at',q=>q.is('deleted_at',null)),
-   studies:count(client,ws,'clinical_studies'),
-   journeys:rows(client,ws,'journeys','id,journey_date'),
-   reports:count(client,ws,'reports'),
-   companies:count(client,ws,'companies'),
-   invoices:rows(client,ws,'invoices','id,total,issued_at,currency'),
-   sharedLegacy:legacyCloudCounts(client,ws)
-  };
+  const {grants:g,key:actor,user}=session;
+  const calls={};
+  if(g.domicilios){
+   calls.home=rows(client,ws,'home_visits','id,status,patient_id,scheduled_at,completed_at,updated_at,archived_at');
+   calls.homeTests=rows(client,ws,'home_visit_tests','id,home_visit_id,test_name,status,quantity');
+  }
+  if(g.patients){
+   calls.patients=rows(client,ws,'patients','id,created_at',q=>q.is('archived_at',null));
+   calls.attentions=rows(client,ws,'attentions','id,patient_id,attention_date');
+   calls.attentionTests=rows(client,ws,'attention_tests','id,status');
+  }
+  if(g.studies||g.processing)calls.samples=rows(client,ws,'clinical_samples','id,status,workflow_status,processed_at',q=>q.is('deleted_at',null));
+  if(g.studies)calls.studies=count(client,ws,'clinical_studies');
+  if(g.journeys)calls.journeys=count(client,ws,'journeys');
+  if(g.reports)calls.reports=count(client,ws,'reports');
+  if(g.companies)calls.companies=count(client,ws,'companies');
+  if(g.finance)calls.invoices=rows(client,ws,'invoices','id,total,issued_at,currency');
+  if(g.catalog)calls.catalog=count(client,ws,'services',q=>q.eq('active',true));
+  if(g.audit)calls.audits=auditCount(client,ws);
+  if(g.settings){
+   calls.users=count(client,ws,'workspace_members',q=>q.eq('active',true),'user_id');
+   calls.sites=count(client,ws,'sedes',q=>q.eq('active',true));
+  }
+  calls.pushUnread=count(client,ws,'home_visit_notifications',q=>q.eq('recipient_user_id',user).eq('channel','in_app').neq('status','read'));
+  calls.slaUnread=count(client,ws,'workflow_sla_alerts',q=>q.eq('recipient_user_id',user).is('acknowledged_at',null).is('resolved_at',null));
+  if(g.journeys||g.companies||g.reports)calls.sharedLegacy=legacyCloudCounts(client,ws,actor).then(v=>maskLegacy(v,g));
   const keys=Object.keys(calls);
   const coldStart=!data;
   inflight=(async()=>{
@@ -439,14 +509,14 @@
    // consulta del estado modular puede tardar más de un segundo: no bloquear
    // los pacientes, domicilios y otras métricas ya confirmadas por Supabase.
    const partial={},pending=keys.map(key=>Promise.resolve(calls[key]).then(value=>{
-    if(coldStart&&stamp===seq&&ws===verifiedWorkspace){
+    if(coldStart&&stamp===seq&&ws===verifiedWorkspace&&actor===auth()?.key){
      partial[key]=value;
      if(!partialTimer){
       partialTimer=setTimeout(()=>{
        partialTimer=0;
-       if(!finalized&&stamp===seq&&ws===verifiedWorkspace){
+       if(!finalized&&stamp===seq&&ws===verifiedWorkspace&&actor===auth()?.key){
         data=core.calculate(partial);
-        paintKpis();
+        paintKpis();paintDetails();
        }
       },110);
      }
@@ -457,7 +527,7 @@
    const results=await Promise.allSettled(pending);
    finalized=true;
    if(partialTimer){clearTimeout(partialTimer);partialTimer=0;}
-   if(stamp!==seq||ws!==verifiedWorkspace)return false;
+   if(stamp!==seq||ws!==verifiedWorkspace||actor!==auth()?.key)return false;
    const values={},issues=[];
    for(let i=0;i<results.length;i++){
     if(results[i].status==='fulfilled')values[keys[i]]=results[i].value;
@@ -467,13 +537,13 @@
    data=core.calculate(values);lastFetch=Date.now();paint();
    const time=new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',hour:'2-digit',minute:'2-digit'}).format(new Date());
    setStatus(issues.length?
-    'Datos parciales de la nube · '+time+'. Sin acceso o lectura a: '+issues.join(', ')+'. «—» significa no verificado; no es cero.'
+    'Última lectura · '+time+'. Algunos indicadores no pudieron verificarse; «—» no significa cero.'
     :'Datos reales de Supabase · '+time+'. Se reconcilian tablas y estado modular compartido sin duplicar ni modificar registros.');
    return true;
   })().catch(error=>{
    if(stamp===seq){lastError=error?.message||'Error de lectura';paint();setStatus('Error de sincronización del panel: '+lastError+'. No se sustituyeron las cifras por datos locales.');}
    return false;
-  }).finally(()=>{if(btn)btn.disabled=false;inflight=null;if(refreshAfterInflight){refreshAfterInflight=false;schedule(true);}});
+  }).finally(()=>{if(btn)btn.disabled=false;inflight=null;if(refreshAfterInflight){refreshAfterInflight=false;schedule(false);}});
   return inflight;
  }
  function schedule(force=false){
@@ -492,16 +562,16 @@
    const observer=new MutationObserver(()=>{if(onHome()&&data)paintKpis();});
    observer.observe(kpis,{childList:true,subtree:true});
   }
-  window.addEventListener('flebo:auth-changed',()=>{seq++;data=null;lastFetch=0;paintKpis();schedule(true);});
-  window.addEventListener('flebo:home-history-changed',()=>schedule(true));
-  window.addEventListener('flebo:cloud-save-confirmed',()=>schedule(true));
-  window.addEventListener('flebo:cloud-sync-ready',()=>schedule(true));
+  window.addEventListener('flebo:auth-changed',()=>{seq++;data=null;verifiedActor='';lastFetch=0;paint();schedule();});
+  window.addEventListener('flebo:home-history-changed',()=>schedule());
+  window.addEventListener('flebo:cloud-save-confirmed',()=>schedule());
+  window.addEventListener('flebo:cloud-sync-ready',()=>schedule());
   window.addEventListener('flebo:local-state-saved',()=>schedule());
   window.addEventListener('focus',()=>schedule());
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(true);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
   setInterval(()=>{if(onHome()&&!document.hidden)void refresh();},45000);
   schedule(true);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
- window.FleboLiveDashboard={refresh,metrics:()=>data};
+ window.FleboLiveDashboard={refresh,metrics:()=>{const d=currentData(),g=auth()?.grants;if(!d||!g)return null;return g.processing?d:{...d,samples:null,processed:null,definitive:null,waiting:null,underway:null,temporary:null,clinicalStatuses:null};}};
 })();
