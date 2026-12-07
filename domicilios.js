@@ -1113,11 +1113,20 @@ async function openSamplesReview(id,closedReason=null){
  };
  overlay.innerHTML='<section class="hv-review-modal" role="dialog" aria-modal="true" aria-labelledby="hvReviewTitle"><header class="hv-review-header"><div><span class="eyebrow">VERIFICACIÓN PREVIA A LA TOMA</span><h2 id="hvReviewTitle">Revisión del paciente y las muestras</h2><p>Verifica que las pruebas correspondan a la solicitud antes de confirmar la toma.</p></div><button type="button" class="hv-review-close" data-review-close aria-label="Cerrar">×</button></header><div class="hv-review-body"><h3>Datos del paciente</h3><div class="hv-review-grid"><div><small>Nombre completo</small><b>'+esc(v.patientName||'—')+'</b></div><div><small>Documento</small><b>'+esc(v.document||'—')+'</b></div><div><small>Teléfono</small><b>'+esc(v.phone||'—')+'</b></div><div><small>Responsable</small><b>'+esc(v.assignedTo||'—')+'</b></div><div><small>Fecha y hora</small><b>'+dateLabel(v.scheduledDate)+' · '+esc(v.scheduledTime)+'</b></div><div class="wide"><small>Dirección</small><b>'+esc(v.address||'—')+'</b></div></div><div class="hv-review-section-title"><h3>Pruebas solicitadas</h3><strong data-review-total></strong></div><div class="hv-review-bulk"><button type="button" class="btn primary" data-mark-all-taken>✓ Marcar pendientes como tomadas</button><span data-review-count></span></div><div data-review-tests></div><section class="hv-review-correction" style="margin-top:18px;padding:14px;border:1px solid var(--border-color,#d7e0e8);border-radius:14px"><h3>¿La solicitud tiene pruebas incorrectas?</h3><p class="hv-help">Retira las pruebas equivocadas y agrega las correctas desde el catálogo central. Las retiradas quedarán registradas en el historial; no se borrarán silenciosamente.</p><label for="hvCorrectionSearch"><b>Buscar prueba correcta por nombre o código</b></label><input id="hvCorrectionSearch" type="search" autocomplete="off" placeholder="Escribe nombre o código de la prueba" style="width:100%;margin:8px 0"><div data-correction-results class="hv-test-choices" role="listbox"></div></section><h3>Resumen de recipientes</h3><div class="hv-review-chips" data-review-vessels></div><p class="hv-review-warning">Puedes confirmar pruebas tomadas, no tomadas o pendientes; las pendientes no cuentan como recolectadas. Las pruebas retiradas se conservan para auditoría y no se consideran muestras tomadas.</p></div><footer class="hv-review-footer"><p data-review-feedback role="status" aria-live="polite" style="margin:0;color:#a33e47"></p><button type="button" class="btn" data-review-close>Volver a revisar</button><button type="button" class="btn" data-save-corrections>Guardar correcciones</button><button type="button" class="btn primary" data-review-confirm>Confirmar y guardar</button></footer></section>';
  const feedback=overlay.querySelector('[data-review-feedback]');
+ if(feedback){feedback.setAttribute('role','status');feedback.setAttribute('aria-atomic','true');}
+ function reportSync(state,text){
+  if(feedback){feedback.dataset.pulsoSync=state;feedback.textContent=text;}
+ }
+ function reportError(error,fallback){
+  const conflict=error?.code==='40001';
+  const prefix=conflict?'Conflicto: ':savedDraft?'Sin confirmar en la nube. Se conservó el borrador. ':fallback;
+  reportSync('unconfirmed',prefix+(error?.message||'No se confirmó el guardado.'));
+ }
  const discard=document.createElement('button');discard.type='button';discard.className='btn';discard.textContent='Descartar borrador local';
  discard.hidden=!savedDraft;
  overlay.querySelector('.hv-review-footer')?.insertBefore(discard,overlay.querySelector('[data-review-confirm]'));
  function describeDraft(){
-  if(feedback)feedback.textContent=savedDraft?'Borrador guardado en este dispositivo. '+(savedDraft.target==='samples'?'Pulsa Confirmar y guardar':'Pulsa Guardar correcciones')+' para reintentar sin duplicar el envío.':readNotice;
+  reportSync(savedDraft?'pending':'info',savedDraft?'Borrador guardado en este dispositivo. '+(savedDraft.target==='samples'?'Pulsa Confirmar y guardar':'Pulsa Guardar correcciones')+' para reintentar sin duplicar el envío.':readNotice);
   discard.hidden=!savedDraft;
  }
  discard.addEventListener('click',async()=>{
@@ -1136,7 +1145,7 @@ async function openSamplesReview(id,closedReason=null){
    await window.FleboHomeSampleDraft.save(owner,id,next);
    savedDraft=next;
   }
-  if(feedback)feedback.textContent='Guardado en este dispositivo · Pendiente de sincronizar';
+  reportSync('pending','Guardado en este dispositivo · Pendiente de sincronizar');
   discard.hidden=false;
   const receipt=await sendHomeSampleDraft(id,owner,savedDraft);
   if(receipt.pending)return false;
@@ -1178,7 +1187,7 @@ async function openSamplesReview(id,closedReason=null){
    const button=overlay.querySelector('[data-save-corrections]');
    reviewSaving=true;button.disabled=true;const label=button.textContent;button.textContent='Guardando…';
    try{if(await commitReview('corrections')){overlay.remove();say('Correcciones guardadas. Todavía no se registraron las muestras.');void openSamplesReview(id);}}
-   catch(error){if(feedback)feedback.textContent=(savedDraft?'Se conservó el borrador. ':'')+(error?.message||'No se confirmó el guardado.');}
+   catch(error){reportError(error,'No se confirmó en la nube. ');}
    finally{reviewSaving=false;button.disabled=false;button.textContent=label}
    return;
   }
@@ -1191,7 +1200,7 @@ async function openSamplesReview(id,closedReason=null){
   const finalButton=Array.from(detail?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Finalizar domicilio');if(finalButton)finalButton.scrollIntoView({block:'nearest'});
   say(receipt.visit_status==='samples_taken'?'Muestras guardadas. Ya puedes finalizar el domicilio.':'El envío ya estaba confirmado; la agenda mostrará el estado actual.');
  }}
- catch(error){if(feedback)feedback.textContent=(savedDraft?'Se conservó el borrador. ':'No se pudo guardar el borrador; conserva esta ventana. ')+(error?.message||'Error de conexión');}
+ catch(error){reportError(error,'No se pudo guardar el borrador; conserva esta ventana. ');}
  finally{reviewSaving=false;controls.forEach(([el,disabled])=>el.disabled=disabled);button.textContent='Confirmar y guardar';button.removeAttribute('aria-busy');if(overlay.isConnected)refresh()}
   }
  });

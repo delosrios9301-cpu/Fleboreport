@@ -659,19 +659,38 @@
   });
   return matches.length===1?matches[0]:null;
  }
- function showSampleDetails(row,sample){
+ const wideDetail=window.matchMedia('(min-width: 1050px)');
+ let processDetailTrigger=null;
+ function clearProcessDetail(restoreFocus=false){
+  const pane=get('pulsoProcessDetail');
+  if(!pane||pane.hidden)return;
+  pane.hidden=true;pane.replaceChildren();
+  const original=processDetailTrigger;processDetailTrigger=null;
+  if(original){original.setAttribute('aria-expanded','false');if(restoreFocus&&original.isConnected)original.focus();}
+ }
+ function showSampleDetails(row,sample,trigger){
   const tds=Array.from(row.children);
-  const modal=node('div','crx-detail-overlay');
-  modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
-  modal.setAttribute('aria-label','Detalle de muestra');
-  const card=node('section','crx-detail-dialog');
-  const top=node('div','crx-detail-head');
-  top.append(node('h2','','Detalle de la muestra'));
+  const pane=get('pulsoProcessDetail');
+  const inPane=wideDetail.matches&&pane&&get('view-clinical-processing')?.classList.contains('active');
+  const modal=inPane?null:node('div','crx-detail-overlay');
+  if(modal){
+   modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+   modal.setAttribute('aria-labelledby','pulsoSampleDialogTitle');
+  }
+  const card=node('section',inPane?'pulso-process-copy':'crx-detail-dialog');
+  const top=node('div','crx-detail-head'),title=node('h2','','Detalle de la muestra');
+  if(!inPane)title.id='pulsoSampleDialogTitle';
+  top.append(title);
   const dismiss=node('button','crx-close','×');dismiss.type='button';dismiss.setAttribute('aria-label','Cerrar detalle');
-  const close=()=>{modal.remove();document.removeEventListener('keydown',onKey);};
+  const close=()=>{
+   if(inPane){clearProcessDetail(true);return;}
+   modal.remove();document.removeEventListener('keydown',onKey);
+   if(trigger?.isConnected)trigger.focus();
+  };
   const onKey=e=>{if(e.key==='Escape')close();};
-  dismiss.addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});
-  document.addEventListener('keydown',onKey);
+  dismiss.addEventListener('click',close);
+  if(modal){modal.addEventListener('click',e=>{if(e.target===modal)close();});document.addEventListener('keydown',onKey);}
+  else card.addEventListener('keydown',onKey);
   top.append(dismiss);card.append(top);
   const names=['Estudio y sujeto','Visita y tipo de muestra','Toma y recepción','Recipientes','Alícuotas','Estado','Responsables y fechas'];
   tds.slice(0,7).forEach((c,i)=>{
@@ -683,7 +702,13 @@
    if(sample.processingNotes)card.append(node('p','crx-detail-notes',sample.processingNotes));
    if(sample.notes)card.append(node('p','crx-detail-notes',sample.notes));
   }
-  modal.append(card);document.body.appendChild(modal);dismiss.focus();
+  if(inPane){
+   clearProcessDetail();
+   processDetailTrigger=trigger;
+   if(trigger?.hasAttribute('aria-expanded'))trigger.setAttribute('aria-expanded','true');
+   pane.replaceChildren(card);pane.hidden=false;
+  }else{modal.append(card);document.body.appendChild(modal);}
+  dismiss.focus({preventScroll:true});
  }
 
  // Gestión de muestras almacenadas. Estos permisos los determina Supabase,
@@ -892,6 +917,7 @@
   if(!processingInitialized)return;
   const tbody=get('clinicalQueueRows'),host=get('crxProcessCards');
   if(!tbody||!host)return;
+  clearProcessDetail();
   const rows=Array.from(tbody.querySelectorAll('tr')),fragment=document.createDocumentFragment();
   if(!rows.length)fragment.append(noData('No hay muestras para estos filtros. Las muestras aprobadas aparecen aquí.'));
   rows.forEach((row,index)=>{
@@ -926,11 +952,12 @@
    const label=final?'Revisar':temporary?'Actualizar estado':processing?'Pasar a temporal':'Iniciar';
    if(original)actions.append(primaryButton(original,label));
    else{
-    const b=node('button','crx-action','Revisar');b.type='button';b.addEventListener('click',()=>showSampleDetails(row,sample));
+    const b=node('button','crx-action','Revisar');b.type='button';b.addEventListener('click',()=>showSampleDetails(row,sample,b));
     actions.appendChild(b);
    }
    const detail=node('button','crx-detail-link','Ver ficha');
-   detail.type='button';detail.addEventListener('click',()=>showSampleDetails(row,sample));
+   detail.type='button';detail.setAttribute('aria-expanded','false');detail.setAttribute('aria-controls','pulsoProcessDetail');
+   detail.addEventListener('click',()=>showSampleDetails(row,sample,detail));
    info.appendChild(detail);
    card.append(emblem,info,middle,actions);fragment.append(makeSwipeCard(card,sample));
   });
@@ -1011,6 +1038,12 @@
   panel.insertBefore(quickbar,sourceTable);
   panel.insertBefore(listbar,sourceTable);
   panel.insertBefore(cards,sourceTable);
+  const detail=node('aside','pulso-process-detail');
+  detail.id='pulsoProcessDetail';detail.hidden=true;detail.setAttribute('aria-label','Detalle de la muestra');
+  panel.after(detail);
+  wideDetail.addEventListener('change',()=>clearProcessDetail());
+  new MutationObserver(()=>{if(root.hidden||!root.classList.contains('active'))clearProcessDetail();})
+   .observe(root,{attributes:true,attributeFilter:['class','hidden']});
   root.classList.add('crx-ready');
   processingInitialized=true;
   renderProcessingCards();

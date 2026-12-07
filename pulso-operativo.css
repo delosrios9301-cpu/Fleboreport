@@ -1,0 +1,370 @@
+/* Pulso Operativo. La presentación no modifica los permisos ni los datos. */
+#talcsys-app {
+ --pulso-nav:#252644;--pulso-paper:#fff;--pulso-muted:#545675;
+ --pulso-ink:#242541;--pulso-violet:#51418d;--pulso-violet-light:#eeeafa;
+ --pulso-edge:#dad8e9;--pulso-base:#f5f4fa;
+ --cc-ink:var(--pulso-ink);--cc-dim:var(--pulso-muted);--cc-petrol:var(--pulso-violet);
+ --cc-action:var(--pulso-violet);--cc-paper:var(--pulso-paper);--cc-bg:var(--pulso-base);
+ --cc-border:var(--pulso-edge);--cc-soft:var(--pulso-violet-light);
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace,
+#talcsys-app body.fr2-app-authorized.cm-workspace :is(.app-shell,.main,.app-shell main.content) {
+ background:var(--pulso-base)!important;color:var(--pulso-ink)!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .app-shell .topbar {
+ background:var(--pulso-nav)!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .topbar :is(.fr2-topbar-inner,.fr2-topbar-left,.fr2-topbar-right){
+ background:transparent!important;color:#fff!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .topbar :is(.fr2-notification-btn,.fr2-notification-button,#moduleFab,#fr2MenuToggle,#fr2QuickSearchToggle){
+ background:var(--pulso-violet-light)!important;color:var(--pulso-nav)!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .topbar .talcsys-wordmark,
+#talcsys-app .hv-tracking-dialog .talcsys-wordmark{
+ filter:none!important;background:#fff!important;border-radius:5px;padding:2px 6px;object-fit:contain;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #cmMobileDock {
+ background:var(--pulso-nav)!important;border:1px solid #484963!important;border-radius:13px!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #cmMobileDock .cm-dock-button {
+ color:#f2edf9!important;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;text-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #cmMobileDock .cm-dock-button:is(.is-active,[aria-expanded="true"]){
+ background:#484365!important;border-color:#777098!important;color:#fff!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #cmMobileDock .cm-dock-button[data-cm-nav="more"] svg{stroke:currentColor!important}
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar,
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar :is(.module-menu-head,.drawer-footer,.nav-group,.nav-group>summary) {
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar .nav-list [data-nav]{
+ background:transparent!important;color:var(--pulso-ink)!important;border:1px solid transparent!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar .nav-list [data-nav]:is(.active,:hover){
+ background:var(--pulso-violet-light)!important;border-color:#d8cfea!important;color:var(--pulso-violet)!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace :is(#moduleFab,.cm-context-glyph){
+ background:var(--pulso-violet)!important;color:#fff!important;border-color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+#talcsys-app :is(#fleboAuthGate,#fleboAuthGate .flebo-login-card){
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app #fleboAuthGate :is(.flebo-login-art,.flebo-auth-hero){background:var(--pulso-nav)!important;color:#fff!important}
+#talcsys-app #fleboAuthGate .flebo-login-card :is(h1,h2){color:var(--pulso-ink)!important}
+#talcsys-app #fleboAuthGate .flebo-login-card button[type="submit"]{
+ background:var(--pulso-violet)!important;color:#fff!important;border-color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+#talcsys-app :is(#view-home,#view-journey,#view-domicilios,#view-patients,#view-catalog,#view-companies,#view-clinical-studies,#view-clinical-processing,#view-reports,#view-audit,#view-settings) {
+ --cc-module:var(--pulso-violet);
+}
+#talcsys-app #view-home{--pulso-area:#51418d;--pulso-tint:#ede8fa}
+#talcsys-app #view-domicilios{--pulso-area:#244f82;--pulso-tint:#e3edfb}
+#talcsys-app :is(#view-journey,#view-patients){--pulso-area:#663b8c;--pulso-tint:#f2eaf9}
+#talcsys-app :is(#view-catalog,#view-companies){--pulso-area:#534785;--pulso-tint:#f0ecfa}
+#talcsys-app :is(#view-clinical-studies,#view-clinical-processing){--pulso-area:#51418d;--pulso-tint:#ede8fa}
+#talcsys-app :is(#view-reports,#view-audit,#view-settings){--pulso-area:#465373;--pulso-tint:#e8ebf4}
+#talcsys-app body.fr2-app-authorized.cm-workspace .view :is(.hp-home-heading,.jp-heading,.hv-ref-heading,.rhr-banner,.sr-settings-head,.clinical-hero,.fr2-catalog-hero,.pp-heading,.fr2-company-hero,.audit-header),
+#talcsys-app body.fr2-app-authorized.cm-workspace .view>header:first-child{
+ background:var(--pulso-paper)!important;border:1px solid var(--pulso-edge)!important;border-inline-start:4px solid var(--pulso-area,var(--pulso-violet))!important;
+ color:var(--pulso-ink)!important;border-radius:10px!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .view :is(.hp-home-heading,.jp-heading,.hv-ref-heading,.rhr-banner,.sr-settings-head,.clinical-hero,.fr2-catalog-hero,.pp-heading) :is(h1,h2){
+ color:var(--pulso-ink)!important;text-shadow:none!important;letter-spacing:-.025em;
+}
+#talcsys-app .view :is(.hp-home-heading,.jp-heading,.hv-ref-heading,.rhr-banner,.sr-settings-head,.clinical-hero,.fr2-catalog-hero,.pp-heading) :is(p,.eyebrow){
+ color:var(--pulso-area,var(--pulso-muted))!important;text-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .view :is(.hv-ref-actions .hv-ref-respond,#hvRefNew,.jp-register,.crx-action-primary,.rhr-banner-more,.pp-primary) {
+ background:var(--pulso-violet)!important;color:white!important;border-color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+#talcsys-app .view :is(.cc-today,.cc-report-options),#talcsys-app .view :is(.hv-ref-visit,.pp-card,.fr2-catalog-item,.crx-processing-card,.rhr-history-card){
+ border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app .view .cc-agenda-scope [aria-pressed="true"]{
+ background:var(--pulso-tint)!important;color:var(--pulso-area)!important;border-color:var(--pulso-area)!important;
+}
+#talcsys-app .view .cc-today-row{padding-block:8px}
+#talcsys-app .view .cc-today-copy small{display:table;margin-top:3px;padding:2px 7px;background:#e3edfb;color:#244f82;border-radius:5px}
+#talcsys-app .hv-tracking-dialog :is(.hv-track-brand,.hv-track-update),
+#talcsys-app #hvSamplesReview [data-review-confirm]{
+ background:var(--pulso-violet)!important;border-color:transparent!important;color:white!important;box-shadow:none!important;
+}
+#talcsys-app .hv-tracking-dialog .hv-track-brand{background:var(--pulso-nav)!important}
+#talcsys-app .hv-tracking-dialog .hv-track-step.current .hv-track-step-node{background:var(--pulso-violet);border-color:#eee8fb;box-shadow:0 0 0 4px #eee8fb}
+#talcsys-app .hv-tracking-dialog .hv-track-step.current .hv-track-step-label{color:var(--pulso-violet)}
+#talcsys-app #hvSamplesReview .hv-review-modal{background:var(--pulso-paper)!important;border-color:var(--pulso-edge)!important}
+#talcsys-app #hvSamplesReview [data-review-feedback]:not(:empty){
+ display:block;padding:7px 9px;border-radius:6px;background:#e3edfb;color:#244f82;
+}
+#talcsys-app #hvSamplesReview [data-review-feedback][data-pulso-sync="pending"]:not(:empty){background:#f8e9cd;color:#7a4108}
+#talcsys-app #hvSamplesReview [data-review-feedback][data-pulso-sync="unconfirmed"]:not(:empty){background:#f8e2e5;color:#902d36}
+#talcsys-app :is(.view,#cmMobileDock,#sidebar,#fleboAuthPanel,#hvSamplesReview) :is(button,input,select,a,summary):focus-visible {
+ outline:3px solid #7262ac!important;outline-offset:2px!important;
+}
+#talcsys-app .pulso-process-detail[hidden]{display:none!important}
+#talcsys-app .pulso-process-detail{
+ background:var(--pulso-paper);border:1px solid var(--pulso-edge);border-radius:10px;
+ color:var(--pulso-ink);padding:14px;min-width:0;overflow-wrap:anywhere;
+}
+#talcsys-app .pulso-process-detail :is(h2,p){margin:0 0 9px}
+#talcsys-app .pulso-process-detail .crx-detail-head{display:flex;justify-content:space-between;align-items:center}
+#talcsys-app .pulso-process-detail .crx-close{min-width:44px;min-height:44px}
+#talcsys-app .pulso-process-detail .crx-detail-row{padding-block:7px;border-bottom:1px solid var(--pulso-edge)}
+#talcsys-app .pulso-process-detail .crx-detail-row small{display:block;font-size:.8rem;color:var(--pulso-muted)}
+#talcsys-app .pulso-process-detail .crx-detail-row strong{display:block;font-size:.9rem}
+#talcsys-app .crx-detail-link[aria-expanded="true"]{background:var(--pulso-violet-light)!important;color:var(--pulso-violet)!important}
+@media screen and (min-width:1050px){
+ #talcsys-app #view-clinical-processing .pulso-process-detail{grid-column:2;grid-row:1;align-self:start;position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto}
+ #talcsys-app #view-clinical-processing .pulso-process-detail:not([hidden])~.clinical-history-processing{grid-column:1/-1!important;grid-row:2}
+}
+@media screen and (max-width:1049px){#talcsys-app .pulso-process-detail{display:none!important}}
+@media print{#talcsys-app .pulso-process-detail{display:none!important}}
+#talcsys-app body.fr2-app-authorized.cm-workspace .view > .page-heading{
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;box-shadow:none!important;
+ border:1px solid var(--pulso-edge)!important;border-inline-start:4px solid var(--pulso-area,var(--pulso-violet))!important;
+ border-radius:10px!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .view > .page-heading :is(h1,p,.eyebrow){color:var(--pulso-ink)!important;text-shadow:none!important}
+/* La barra de acceso rápido es hermana de app-shell, no hereda su bloqueo. */
+#talcsys-app body:not(.fr2-app-authorized) :is(#cmMobileDock,#moduleFab,#homeFab){
+ display:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .topbar :is(#frNotifBell,.fr2-catalog-shortcut){
+ background:var(--pulso-violet-light)!important;border-color:var(--pulso-edge)!important;
+ color:var(--pulso-nav)!important;box-shadow:none!important;
+}
+/* Quitar los degradados heredados y conservar contraste de las etiquetas. */
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar .nav-list button[data-nav] .nav-copy,
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar :is(.drawer-brand-copy small,.drawer-footer){
+ color:var(--pulso-ink)!important;text-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar::before,
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar::after{background:none!important}
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar .nav-list button[data-nav] .nav-icon{
+ color:var(--pulso-violet)!important;background:var(--pulso-violet-light)!important;border-color:transparent!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace #sidebar .nav-list button[data-nav].active .nav-icon{
+ color:white!important;background:var(--pulso-violet)!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace .topbar .fr2-current-area,
+#talcsys-app body.fr2-app-authorized.cm-workspace .app-shell .cm-context-bar{display:none!important}
+#talcsys-app #fleboAuthGate #fleboAuthSignIn{
+ color:#fff!important;background:var(--pulso-violet)!important;border-color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+#talcsys-app #fleboAuthGate .flebo-login-card{
+ border-top:5px solid var(--pulso-nav)!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .crx-page-header,.sr-settings-heading,.pp-home-toolbar,.cpr-hero,
+ .hv-ref-heading,.pp-title,.jp-heading){
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;
+ border:1px solid var(--pulso-edge)!important;border-inline-start:4px solid var(--pulso-area,var(--pulso-violet))!important;
+ box-shadow:none!important;border-radius:10px!important;padding:8px 10px!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(.crx-page-header,.sr-settings-heading,.cpr-hero,.hv-ref-heading) :is(h1,p){
+ color:var(--pulso-ink)!important;text-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(.jp-heading-dots,.crx-heading-dots,.sr-title-dots){display:none!important}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .crx-process-kpis>.clinical-kpi:not(:first-child),.crx-studies-kpis>.clinical-kpi,.jp-kpis>.journey-kpi,
+ .pp-home-kpis>*,.pp-record-kpi,[class*="cpr-metric"],.rhr-kpi){
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;
+ border:1px solid var(--pulso-edge)!important;border-radius:9px!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .crx-process-kpis>.clinical-kpi,.pp-home-kpis>*,.pp-record-kpi,[class*="cpr-metric"],.rhr-kpi,.jp-kpis>*,
+ .crx-processing-card,.pp-card,.jp-action-card,.jp-active-card)::after{background:none!important;box-shadow:none!important}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .crx-process-kpis .clinical-kpi,.pp-home-kpis>*,.pp-record-kpi,[class*="cpr-metric"],.rhr-kpi,.jp-kpis>*)
+ :is(strong,small,b,.value){color:var(--pulso-ink)!important;text-shadow:none!important}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .crx-kpi-symbol,.crx-card-emblem,.jp-heading-icon,.pp-kpi-glyph,.cpr-hero-glyph,.hv-ref-house,.sr-title-icon,.rhr-kpi-symbol){
+ background:var(--pulso-tint,var(--pulso-violet-light))!important;color:var(--pulso-area,var(--pulso-violet))!important;border-color:transparent!important;
+ box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ #hvRefNew,.hv-ref-actions .hv-ref-respond,.jp-register,.pp-primary-action,.crx-process-actions .crx-action:not(.danger)){
+ background:var(--pulso-violet)!important;color:#fff!important;border-color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view .jp-register :is(.jp-action-copy,strong,small){
+ color:#fff!important;text-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(.cpr-library-title,.rhr-section-heading){
+ color:var(--pulso-ink)!important;background:var(--pulso-tint,var(--pulso-paper))!important;box-shadow:none!important;
+}
+#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(.cpr-library-title,.rhr-section-heading) :is(h2,span,p){
+ color:var(--pulso-ink)!important;text-shadow:none!important;
+}
+@media (max-width:760px){
+ #talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(.jp-kpis,.pp-home-kpis)>*{min-height:56px!important;padding:6px 8px!important}
+}
+/* Estos módulos heredaron reglas con varios IDs; limitar esta prioridad a sus métricas. */
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.crx-process-kpis .clinical-kpi:not(:first-child),
+ .journey-kpis .journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi){
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;border:1px solid var(--pulso-edge)!important;
+ box-shadow:none!important;min-height:60px!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.crx-process-kpis .clinical-kpi,
+ .journey-kpis .journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi)::after{background:none!important;box-shadow:none!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.crx-process-kpis .clinical-kpi,
+ .journey-kpis .journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi)
+ :is(strong,small,b){color:var(--pulso-ink)!important;text-shadow:none!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.pp-directory>.panel-head,#catalogPanel>.panel-head){
+ background:var(--pulso-tint,var(--pulso-paper))!important;color:var(--pulso-ink)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.pp-directory>.panel-head,#catalogPanel>.panel-head) :is(h2,span,p){
+ color:var(--pulso-ink)!important;text-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.pp-directory>.panel-head,#catalogPanel>.panel-head)::after{background:none!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized.cm-workspace .view :is(.crx-process-actions .crx-action:not(.danger),.pp-primary-action,.pp-home-new){
+ background:var(--pulso-violet)!important;color:#fff!important;border-color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+@media screen and (max-width:760px){
+ #talcsys-app#talcsys-app #view-journey .journey-kpis .journey-kpi{padding:6px 8px!important;min-height:56px!important;gap:4px!important}
+ #talcsys-app#talcsys-app #view-journey .journey-kpis .journey-kpi :is(.journey-kpi-icon,.journey-kpi-symbol){width:24px!important;height:24px!important}
+}
+
+/* Paleta índigo/lavanda. No se aplican filtros a muestras, recipientes ni imágenes clínicas. */
+#talcsys-app#talcsys-app {
+ --talcsys-action:var(--pulso-violet);
+ --talcsys-petrol:var(--pulso-nav);
+ --talcsys-ink:var(--pulso-ink);
+ --talcsys-accent:#8a77ba;
+ --talcsys-tint:var(--pulso-violet-light);
+ --talcsys-border:var(--pulso-edge);
+ --talcsys-canvas:var(--pulso-base);
+ --talcsys-header:var(--pulso-nav);
+ --teal:var(--pulso-violet)!important;--mint:var(--pulso-violet-light)!important;
+ --green:#2d4b85;--navy:var(--pulso-nav)!important;--navy2:#343660;
+ --bg:var(--pulso-base)!important;--ink:var(--pulso-ink);
+ --muted:var(--pulso-muted);--line:var(--pulso-edge);
+}
+#talcsys-app#talcsys-app .talcsys-wordmark{filter:hue-rotate(68deg)!important}
+#talcsys-app#talcsys-app #fleboAuthGate :is(.flebo-input-row,.flebo-login-card input:not([type="checkbox"]),#fleboAuthStatus){
+ background:#f5f3fb!important;color:var(--pulso-ink)!important;border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app #fleboAuthGate :is(.flebo-login-heading>span,.flebo-field-icon,.flebo-password-toggle){
+ color:var(--pulso-violet)!important;
+}
+#talcsys-app#talcsys-app #fleboAuthGate .flebo-login-options input:checked{
+ background:var(--pulso-violet)!important;border-color:var(--pulso-violet)!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .hp-home-heading,.hv-ref-heading,.pp-home-toolbar,.fr5-hero,.jp-heading,.crx-page-header,.sr-settings-heading,.cpr-hero,.rhr-banner,.page-heading
+) :is(h1,h2,p,.eyebrow){color:var(--pulso-ink)!important;text-shadow:none!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .hp-home-heading :is(.hp-home-icon,.hp-home-glyph,.hp-today), .jp-heading-icon,
+ .hv-ref-house,.pp-home-icon,.crx-heading-symbol,.crx-kpi-symbol,.crx-card-emblem,.rhr-kpi-symbol,
+ .cpr-hero-glyph,.cpr-library-glyph,.sr-title-icon,.sr-setting-icon,.stat-icon,.pp-kpi-glyph,.jp-action-icon,.jp-kpi-icon,
+ .hv-ref-pill-icon,.cm-launchpad .fr2-home-action-icon
+){
+ color:var(--pulso-violet)!important;background:var(--pulso-violet-light)!important;border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .hp-home-heading,.jp-heading,.crx-page-header,.rhr-banner,.hv-ref-heading,.sr-settings-heading,
+ .clinical-kpi,.journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi)
+ > :is(svg,i){
+ color:var(--pulso-violet)!important;background:var(--pulso-violet-light)!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.crx-kpi-symbol,.jp-heading-icon,.rhr-kpi-symbol,.hv-ref-pill-icon,.stat-icon,.jp-action-icon) svg{
+ color:currentColor!important;background:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .btn.primary,.cc-primary,#hvRefNew,.hv-ref-respond,.jp-register,.pp-primary-action,.pp-home-new,.rhr-banner-more,
+ .crx-process-actions>.crx-action,.crx-study-register,.fr2-home-action.primary
+):not(.danger){
+ background:var(--pulso-violet)!important;border-color:var(--pulso-violet)!important;color:#fff!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.cc-today,.cc-report-options,.cc-settings-search,.rhr-audit,.clinical-kpis,.jp-kpis,.journey-kpis,.pp-home-kpis){
+ --green:#2d4b85;--teal:var(--pulso-violet);
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .jp-action-card:not(.jp-register),.jp-active-card,.sr-setting-card,
+ .pp-directory .pp-directory-card,.rhr-tile,.fr2-catalog-item,.hv-ref-visit
+){
+ background:var(--pulso-paper)!important;border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .cc-agenda-scope,.hv-ref-quick,.settings-tabs,.pp-home-filters,.pp-record-tabs,.cpr-filter-chips,
+ .rhr-tabs,.crx-study-tabs,.cm-launchpad,.hp-home-tabs,.hp-launch-tabs
+) button:not(.danger):is(.active,.is-active,.selected,[aria-pressed="true"],[aria-selected="true"]){
+ background:var(--pulso-violet-light)!important;border-color:#b9acd9!important;color:var(--pulso-violet)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ .clinical-kpi,.journey-kpi,.pp-home-kpis .stat-card,[class*="cpr-metric"],.rhr-kpis .rhr-kpi
+)::before{background:none!important;box-shadow:none!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.hv-ref-state-accepted,.hv-ref-state-arrived,.hv-ref-state-done){
+ background:#e6edfc!important;color:#2d4b85!important;border-color:#c8d4f4!important;
+}
+#talcsys-app#talcsys-app .hv-tracking-dialog :is(.hv-track-hero,.hv-track-status-note,.hv-track-disclosure){
+ background:var(--pulso-paper)!important;border-color:var(--pulso-edge)!important;color:var(--pulso-ink)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app .hv-tracking-dialog .hv-track-tabs [aria-selected="true"]{
+ background:var(--pulso-violet-light)!important;color:var(--pulso-violet)!important;border-color:#b9acd9!important;
+}
+#talcsys-app#talcsys-app .hv-tracking-dialog :is(.hv-track-step.done,.hv-track-step.current)::before{background:#8a77ba!important}
+#talcsys-app#talcsys-app .hv-tracking-dialog .hv-track-step.done .hv-track-step-node{
+ background:#435d9b!important;border-color:#435d9b!important;box-shadow:0 0 0 3px #eef0fb!important;
+}
+#talcsys-app#talcsys-app .hv-tracking-dialog .hv-track-step.current .hv-track-step-node{
+ background:var(--pulso-violet)!important;border-color:var(--pulso-violet-light)!important;
+}
+#talcsys-app#talcsys-app #hvSamplesReview :is(.hv-review-header,.hv-review-vessels,.hv-review-footer){
+ background:var(--pulso-paper)!important;color:var(--pulso-ink)!important;border-color:var(--pulso-edge)!important;
+}
+#talcsys-app#talcsys-app #hvSamplesReview .hv-review-header .eyebrow{color:var(--pulso-violet)!important}
+/* Últimos acentos del tema anterior: iconos, filtros y tarjetas de acceso. */
+#talcsys-app#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact #view-domicilios :is(#hvRefNew,.hv-ref-visit .hv-ref-actions .hv-ref-respond){
+ background:var(--pulso-violet)!important;border-color:var(--pulso-violet)!important;color:#fff!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .journey-kpi-icon,.crx-icon,.rhr-icon,.rhr-main-symbol,.sr-card-icon,.pp-heading-icon,.pp-directory-head-icon,
+ .pp-directory-avatar,.pp-inline-icon,.hv-ref-avatar,.hv-ref-pill-icon,.fr2-home-date,.cpr-library-glyph
+){
+ background:var(--pulso-violet-light)!important;color:var(--pulso-violet)!important;
+ border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .journey-kpi-icon,.crx-icon,.rhr-icon,.rhr-main-symbol,.sr-card-icon,.pp-heading-icon,.pp-directory-head-icon,.pp-directory-avatar,.pp-inline-icon,.fr2-home-date,.hv-ref-avatar)
+ :is(svg,i,span){color:var(--pulso-violet)!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ #ccToday h2,.rhr-title h1,.sr-card-caption strong,.pp-directory-info strong,.pp-event-info strong,
+ .crx-process-name,#dashboardToday
+){color:var(--pulso-ink)!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(
+ #ccToday p,.sr-card-caption small,.field label,.pp-directory-info small
+){color:var(--pulso-muted)!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .frc-home-tabs button,.pp-list-chips .pp-chip,.pp-timeline-view,.pp-back,.crx-study-tab,
+ .hv-ref-tools-toggle,.hv-ref-route,.cpr-filter-chip,.rhr-export
+):not(.danger){
+ background:#f6f4fb!important;color:var(--pulso-violet)!important;
+ border-color:var(--pulso-edge)!important;box-shadow:none!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized.cm-workspace.vc-compact .view :is(
+ .frc-home-tabs button,.pp-list-chips .pp-chip,.crx-study-tab,.cpr-filter-chip
+):is(.active,.is-active,.selected,[aria-pressed="true"],[aria-selected="true"]){
+ background:var(--pulso-violet-light)!important;color:var(--pulso-violet)!important;border-color:#b9acd9!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.jp-current-status,.crx-state-pill){
+ background:#e6edfc!important;color:#2d4b85!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view .jp-current-status i{background:#526fa8!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view :is(.pp-open-patient,.pp-event-action):not(.danger){
+ background:var(--pulso-violet)!important;border-color:var(--pulso-violet)!important;color:#fff!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view .crx-violet .crx-state-pill{
+ background:var(--pulso-violet-light)!important;color:var(--pulso-violet)!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view .crx-mint .crx-state-pill{
+ background:#edeff5!important;color:#343b57!important;
+}
+#talcsys-app#talcsys-app body.fr2-app-authorized .view .crx-state-pill strong{color:inherit!important}
+#talcsys-app#talcsys-app body.fr2-app-authorized #view-home .hp-home-glyph svg{
+ color:var(--pulso-violet)!important;stroke:currentColor!important;
+}
+#talcsys-app#talcsys-app #view-home .dl-live-access-details>summary::before{color:var(--pulso-violet)!important}
+#talcsys-app#talcsys-app #view-home :is(.cc-today-copy strong,#ccIndicators>summary,.cc-button:not(.cc-primary)){
+ color:var(--pulso-ink)!important;
+}
