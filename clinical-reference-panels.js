@@ -712,7 +712,7 @@
   if(sample){
    if(sample.processingNotes)card.append(node('p','crx-detail-notes',sample.processingNotes));
    if(sample.notes)card.append(node('p','crx-detail-notes',sample.notes));
-   if(sample.cloudId)card.append((()=>{const b=node('button','mesa-button','Consultar crioviales y cotejo');b.type='button';b.onclick=()=>window.FleboStudyReviewEvidence?.open(sample.cloudId);return b;})());
+   if(sample.cloudId)card.append((()=>{const b=node('button','mesa-button','Cotejar documentación');b.type='button';b.onclick=()=>window.FleboStudyReviewEvidence?.open(sample.cloudId);return b;})());
   }
   const original=Array.from(tds[7]?.querySelectorAll('button[onclick]')||[]).find(b=>!b.classList.contains('danger')&&!b.hidden&&!b.disabled&&b.getAttribute('aria-hidden')!=='true');
   const status=sample&&stateOf(sample);

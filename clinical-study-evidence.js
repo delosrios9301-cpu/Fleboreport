@@ -44,7 +44,7 @@
     if(d.recorded_count)dup.append(n('small','La coincidencia quedó registrada en la auditoría.'));
     frag.append(dup);
    }
-   const vials=section('Crioviales para cotejar con papel');
+   const vials=section('Crioviales registrados');
    const list=d.vials||[];
    if(!list.length)vials.append(n('p','No hay códigos registrados para esta muestra. Si aún no se ha alicuotado, aparecerán cuando se guarden en Procesamiento.'));
    for(const [k,label,c] of [['primary','Principales',d.primary],['backup','Respaldo',d.backup]]){
@@ -55,7 +55,7 @@
     if(rows.length)vials.append(ul);
    }
    frag.append(vials);
-   const paper=section('Cotejo con el documento en papel');
+   const paper=section('Resultado del cotejo');
    const hist=d.paper_checks||[];
    if(!hist.length)paper.append(n('p','Todavía no se ha registrado un cotejo.'));
    for(const x of hist){const item=n('p');item.append(n('strong',x.result==='match'?'Coincide':'Hay diferencias'),n('span',' · '+date(x.occurred_at)+(x.actor?' · '+x.actor:'')));if(x.note)item.append(n('span',' · '+x.note));paper.append(item);}
@@ -84,8 +84,8 @@
  function open(id){
   if(!context())return;
   document.getElementById('studyEvidenceDialog')?.remove();
-  const dlg=n('dialog','','mesa-dialog study-evidence-dialog');dlg.id='studyEvidenceDialog';dlg.setAttribute('aria-label','Ficha de cotejo del sujeto');
-  const head=n('header','','mesa-panelhead');head.append(n('h2','Ficha de cotejo'),b('Cerrar',()=>dlg.close()));
+  const dlg=n('dialog','','mesa-dialog study-evidence-dialog');dlg.id='studyEvidenceDialog';dlg.setAttribute('aria-label','Cotejar documentación');
+  const head=n('header','','mesa-panelhead');head.append(n('h2','Cotejar documentación'),b('Cerrar',()=>dlg.close()));
   const body=n('div','','mesa-dialog-body');dlg.append(head,body);document.body.append(dlg);
   dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();
   const owner=key(),state=n('p','Consultando la muestra…');body.append(state);
