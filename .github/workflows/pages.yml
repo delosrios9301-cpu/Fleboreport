@@ -46,6 +46,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p www/updates
+          # Esta publicación solo cambia el diseño de PC. Conservar intacto
+          # el último paquete que ya estaba disponible para Android.
+          if grep -Fq "const CACHE_NAME='fleboreport-shell-v352-20261207-paneles-escritorio';" service-worker.js && [ "${{ github.event_name }}" != "workflow_run" ]; then
+            OTA_VERSION=8a4aa2b7846e8555ec7e3c64760f974439db1e1b
+            OTA_URL="https://delosrios9301-cpu.github.io/Fleboreport/updates/${OTA_VERSION}.zip"
+            OTA_CHECKSUM=14c0f3cc1811e8facf24751443c3847bd81c68b7b79c224c340c91f3254514ce
+            curl -fsSL --retry 3 --max-time 120 "$OTA_URL" -o "www/updates/${OTA_VERSION}.zip"
+            printf '%s  %s\n' "$OTA_CHECKSUM" "www/updates/${OTA_VERSION}.zip" | sha256sum --check
+            printf '{\n  "version": "%s",\n  "url": "%s",\n  "checksum": "%s"\n}\n' \
+              "$OTA_VERSION" "$OTA_URL" "$OTA_CHECKSUM" > www/updates/latest.json
+            exit 0
+          fi
           (cd www && zip -X -q -r ../fleboreport-ota.zip . -x 'updates/*')
           CHECKSUM="$(sha256sum fleboreport-ota.zip | cut -d' ' -f1)"
           mv fleboreport-ota.zip "www/updates/${BUILD_VERSION}.zip"

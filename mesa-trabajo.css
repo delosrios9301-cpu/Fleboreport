@@ -253,3 +253,213 @@
 #talcsys-app#talcsys-app #view-home #dlLiveRefresh{
  background:#edf4fc!important;color:var(--mesa-ink-button)!important;border-color:#c6d8ec!important;box-shadow:none!important;
 }
+
+/* En PC, Inicio usa toda la superficie de trabajo a la derecha del menú.
+   Alinea la cabecera, la bandeja y los indicadores sin cambiar la vista táctil. */
+@media screen and (min-width:1024px) and (pointer:fine){
+ #talcsys-app#talcsys-app body.mesa-ui .main:has(#view-home.mesa-ready.active){
+  padding-top:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .main:has(#view-home.mesa-ready.active)>.topbar{
+  top:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui main.content:has(>#view-home.mesa-ready.active){
+  max-width:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready>.hp-dashboard-flow{
+  max-width:none!important;min-width:0!important;gap:18px!important;
+  padding:0 0 24px!important;
+  container:mesa-escritorio / inline-size;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready :is(#mesaWork,#ccIndicators){
+  box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;justify-self:stretch!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready :is(#dlLiveDashboard,#dlLiveDetails){
+  width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;
+ }
+ #talcsys-app #mesaWork .mesa-title{align-items:center;flex-wrap:wrap;padding:6px 0 16px}
+ #talcsys-app #mesaWork .mesa-title h1{font-size:clamp(2rem,3vw,2.75rem)!important}
+ #talcsys-app #mesaWork .mesa-grid{
+  grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:stretch;gap:14px;
+ }
+ #talcsys-app #mesaWork .mesa-row-copy small{font-size:.85rem}
+ #talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready #dlLiveCards{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;
+ }
+ #talcsys-app#talcsys-app #view-home .dl-metric-group .dl-live-metric-copy span{
+  font-size:.84rem!important;
+ }
+ @container mesa-escritorio (min-width:990px){
+  #talcsys-app#talcsys-app body.mesa-ui #view-home.mesa-ready #dlLiveCards{
+   grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+ }
+}
+
+/* Vista previa: paneles operativos de PC. No modifica los módulos táctiles
+   ni las acciones/controles que ofrece cada permiso. */
+@media screen and (min-width:1024px) and (pointer:fine){
+ #talcsys-app#talcsys-app body.mesa-ui .main:has(>main.content>.view.active:not(#view-home)){
+  padding-top:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .main:has(>main.content>.view.active:not(#view-home))>.topbar{
+  top:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui main.content:has(>.view.active:not(#view-home)){
+  max-width:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .view:not(#view-home) :is(
+  .jp-heading,.hv-ref-heading,.crx-page-header,.sr-settings-heading,.fr2-catalog-hero
+ ){
+  padding:14px 16px!important;gap:12px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .view :is(.jp-heading,.hv-ref-heading,.crx-page-header,.sr-settings-heading,.fr2-catalog-hero,.rhr-reports) :is(h1,.hv-ref-heading-title strong){
+  font-size:clamp(1.5rem,2.1vw,1.9rem)!important;line-height:1.15!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .view :is(.pp-home-kpis>*,.fr2-catalog-stat,.crx-process-kpis>.clinical-kpi,.journey-kpis>.journey-kpi){
+  background:white!important;color:var(--mesa-ink)!important;border:1px solid var(--mesa-line)!important;
+  box-shadow:none!important;min-height:62px!important;padding:9px 13px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .view :is(.fr2-catalog-stat,.pp-home-kpis>*,.crx-process-kpis>.clinical-kpi,.journey-kpis>.journey-kpi,.pp-directory,.rhr-banner)::after{
+  background:none!important;box-shadow:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui .view :is(.fr2-catalog-stat,.pp-home-kpis>*,.crx-process-kpis>.clinical-kpi,.journey-kpis>.journey-kpi) :is(strong,b,small){
+  color:var(--mesa-ink)!important;text-shadow:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients .pp-directory>.panel-head,
+ #talcsys-app#talcsys-app body.mesa-ui #view-catalog .fr2-catalog-list-panel>.panel-head{
+  background:var(--mesa-wash)!important;color:var(--mesa-ink)!important;
+  box-shadow:none!important;border:0!important;border-bottom:1px solid var(--mesa-line)!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients .pp-directory>.panel-head :is(h2,small,strong){
+  color:var(--mesa-ink)!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-journey .jp-actions{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-journey :is(.jp-actions .jp-register,.journey-report-footer){
+  grid-column:1/-1!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-journey .journey-kpi{
+  align-content:center!important;min-height:86px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios :is(#hvRows,#hvHistoryRows){
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-clinical-studies #studyEvidenceSearch{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;
+  gap:10px 12px;padding:14px 16px;background:white;
+ }
+ #talcsys-app #view-clinical-studies #studyEvidenceSearch>:is(h3,p,.study-evidence-search-results){
+  grid-column:1/-1;
+ }
+ #talcsys-app #view-clinical-studies #studyEvidenceSearch>:is(p,.study-evidence-search-results):empty{display:none}
+ #talcsys-app #view-clinical-studies #studyEvidenceSearch>button{margin:0;white-space:nowrap}
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-banner{
+  display:block!important;min-height:0!important;border-radius:10px!important;
+  padding:16px!important;background:white!important;overflow:hidden!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-banner::before{content:none!important}
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-report-art{display:none!important}
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-banner-content{
+  max-width:none!important;display:grid!important;align-items:center!important;
+  grid-template-columns:minmax(0,1fr) auto;gap:4px 20px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-banner-content>:is(h2,p){
+  grid-column:1;margin:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-banner-more{
+  grid-column:2;grid-row:1/3;width:auto!important;min-width:0!important;margin:0!important;
+  padding:8px 14px!important;display:flex!important;justify-content:center!important;gap:5px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-reports .rhr-banner-more>span:last-child{
+  display:inline!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients :is(#patientsHome,#ppPatientCards){
+  min-width:0!important;width:100%!important;max-width:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #ppPatientCards{
+  display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important;gap:12px!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-settings :is(#srSettingsHome,#srSettingsDetail,.sr-settings-cards){
+  max-width:none!important;width:100%!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-settings .sr-settings-cards{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important;gap:12px!important;
+ }
+}
+
+@media screen and (min-width:1024px) and (pointer:fine){
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios :is(#hvRows,#hvHistoryRows){
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit{
+  display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.15fr)!important;
+  gap:8px 14px!important;align-items:center!important;padding:13px!important;
+  min-height:0!important;width:100%!important;max-width:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit>.hv-ref-top{
+  grid-area:1/1!important;display:grid!important;
+  grid-template-columns:40px minmax(0,1fr)!important;gap:5px 9px!important;align-items:center!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit .hv-ref-head{
+  width:auto!important;min-width:0!important;max-width:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit .hv-ref-head :is(strong,span,small){
+  display:block!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit .hv-ref-state{
+  grid-column:2;width:max-content!important;max-width:100%!important;
+  white-space:normal!important;word-break:normal!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit>.hv-ref-meta{
+  grid-area:1/2!important;display:flex!important;flex-wrap:wrap!important;min-width:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit>.hv-ref-actions{
+  grid-area:1/3!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit>:is(.hv-ref-manage,.hv-ref-priority){
+  grid-column:1/-1!important;grid-row:auto!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #ppPatientCards{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #patientsHome.pp-strict-layout>.pp-home-kpis>.stat-card{
+  background:white!important;color:var(--mesa-ink)!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #patientsHome :is(.stat-card,.pp-directory,.pp-integrated-card)::before,
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #patientsHome :is(.stat-card,.pp-directory,.pp-integrated-card)::after,
+ #talcsys-app#talcsys-app body.mesa-ui #view-catalog .fr2-catalog-stat::before{
+  content:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients .pp-integrated-card{
+  min-height:62px!important;
+ }
+}
+
+@media screen and (min-width:1024px) and (pointer:fine){
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #patientsHome.pp-strict-layout .pp-home-kpis>.stat-card *{
+  color:var(--mesa-ink)!important;text-shadow:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #patientsHome .pp-directory>.panel-head::after,
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients #patientsHome .pp-directory>.panel-head::before{
+  content:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients .pp-patient-swipe{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
+  gap:10px!important;padding:0 9px 0 0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients .pp-patient-swipe>.pp-integrated-card{
+  grid-column:1!important;min-width:0!important;margin:0!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-patients .pp-patient-swipe>.pp-swipe-delete{
+  grid-column:2!important;grid-row:1!important;margin:0!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  width:auto!important;min-height:42px!important;padding:6px 10px!important;
+  background:#fff5f5!important;color:#933449!important;box-shadow:none!important;
+ }
+ #talcsys-app#talcsys-app body.mesa-ui #view-domicilios .hv-ref-visit{
+  margin-inline:0!important;
+ }
+}
