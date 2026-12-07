@@ -41,3 +41,10 @@ grant usage on schema auth,public,private to authenticated;
 \i supabase/migrations/20261207143000_clinical_criovial_measurements.sql
 \i tests/clinical-cryovial-measurements-cases.sql
 \echo 'OK: study cryovials preserve decimals, custody and workspace boundaries'
+-- The restricted CI fixture does not run real scheduled jobs.
+create schema cron;
+create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
+\i supabase/migrations/20261106160049_workflow_sla_alert_engine.sql
+\i supabase/migrations/20261207170000_study_review_duplicate_warnings.sql
+\i tests/study-review-duplicates-cases.sql
+\echo 'OK: study paper comparison and nonblocking duplicate warnings'

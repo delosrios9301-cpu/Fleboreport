@@ -2726,6 +2726,7 @@ async function receiveClinicalSample(){
   }
   auditAdd('Registro de sujetos','Registró muestra en la nube para sujeto '+subjectCode+' · '+type.name+' · '+tubes+' recipiente(s)');
   resetClinicalReceptionForm(true);renderClinicalStudies();toast('Muestra registrada correctamente en la nube.');
+  void window.FleboStudyReviewEvidence?.afterRegister(record.cloudId);
  }catch(error){
   console.error('[FleboReport Clinical] Error completo al registrar muestra:',error);
   toast('No se pudo registrar la muestra: '+(error&&error.message?error.message:String(error)));
@@ -3363,7 +3364,7 @@ var oldDeleteBox=window.deleteClinicalStorageBox;
 <script src="./clinical-cloud-sync.js?v=20261113-sync4&mesa=1"></script>
 <script src="./home-visit-sample-draft.js?v=20261207-muestras-seguras"></script>
 <script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261207-muestras-seguras&clara=1&mesa=1"></script>
-<script src="./notifications-center.js?v=20261122-android-sla-1"></script>
+<script src="./notifications-center.js?v=20261122-android-sla-1&cotejo=1"></script>
 <script src="./configuracion.js?v=20261106-multirole1"></script>
 <script src="./audit-history.js?v=20261113-one-history"></script>
 <script src="./app-activity-cloud.js?v=20261112-audit1"></script>
@@ -4138,7 +4139,9 @@ button:not(.quick-card):not(.mobile-bottom button):not(.nav-list button):not(.op
 <link rel="stylesheet" href="./dashboard-live-cloud.css?v=20261115-cloud1" media="screen">
 <script src="./dashboard-live-cloud.js?v=20261118-startup1&clara=1&mesa=2"></script>
 <link rel="stylesheet" href="./clinical-reference-panels.css?v=20261113-clinical4" media="screen">
-<script src="./clinical-reference-panels.js?v=20261113-clinical6&mesa=1&crioviales=1"></script>
+<link rel="stylesheet" href="./clinical-study-evidence.css?v=1" media="screen">
+<script src="./clinical-study-evidence.js?v=1"></script>
+<script src="./clinical-reference-panels.js?v=20261113-clinical6&mesa=1&crioviales=1&cotejo=1"></script>
 <link rel="stylesheet" href="./settings-reference-panels.css?v=20261113-settings1" media="screen">
 <script src="./settings-reference-panels.js?v=20261113-settings1&clara=1"></script>
 <link rel="stylesheet" href="./clinical-sample-assignment.css?v=20261113-sample1" media="screen">
