@@ -1051,8 +1051,8 @@ body.fr2-app-authorized .topbar .fr2-sync-holder{display:none!important}
   <div class="catalog-vessel-preview"><span id="catalogVesselIcon" aria-hidden="true"></span><small id="catalogVesselHint" role="status"></small></div>
   <small class="field-help">Guarda la prueba para reutilizar el recipiente. La silueta es solo visual: no define la muestra, el aditivo ni el color de la tapa.</small>
  </div>
-</div><div class="field"><label for="testColor">Color visual del recipiente</label><div style="display:flex;gap:8px"><select id="testColorName" onchange="updateCatalogVesselPreview()"><option value="">Elegir color</option><option>Rojo</option><option>Azul</option><option>Celeste</option><option>Morado</option><option>Verde</option><option>Amarillo</option><option>Gris</option><option>Negro</option><option>Otro</option></select><input id="testColor" type="color" value="#169bb3" oninput="updateCatalogVesselPreview()" aria-label="Elegir color personalizado"></div><span class="field-help">El color solo se configura con referencia del aditivo y el tubo. Deja sin definir cuando no exista una referencia.</span></div><div class="field"><label for="testVolume">Volumen o cantidad requerida</label><input id="testVolume" placeholder="Sin configurar"></div><div class="field"><label for="testFasting">Ayuno / preparación</label><input id="testFasting" placeholder="Ej. Ayuno de 8 a 12 horas (si aplica)"></div><div class="field"><label for="testConditions">Condiciones de toma</label><input id="testConditions" placeholder="Ej. Toma preferiblemente por la mañana"></div><div class="field"><label for="testMethod">Método (opcional)</label><input id="testMethod" placeholder="Pendiente de configurar"></div><div class="field full"><label for="testInstructions">Instrucciones adicionales</label><input id="testInstructions" placeholder="Indicaciones según protocolo validado"></div><div class="field full"><label for="testActive">Disponibilidad de la prueba</label><select id="testActive"><option value="active">Activa: disponible para solicitudes</option><option value="inactive">Inactiva: no aparece en nuevas solicitudes</option></select></div></div><div class="form-actions"><button class="btn primary" onclick="saveTest()">Guardar prueba</button><button class="btn" onclick="resetTestForm()">Limpiar formulario</button></div></section><section class="panel form-panel"><div class="panel-head" style="padding:0 0 12px;border:0"><h2>Tu catálogo</h2><span id="settingsCatalogCount" class="badge">0</span></div><div id="settingsCatalogList" class="list-stack"><div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div></div></section></div>
- <details class="fr2-catalog-archive" id="catalogArchivedPanel" hidden><summary><span>Pruebas inactivas</span><span id="catalogArchivedCount" class="badge">0</span></summary><div id="catalogArchivedList" class="fr2-catalog-archive-list"></div></details>
+</div><div class="field"><label for="testColor">Color visual del recipiente</label><div style="display:flex;gap:8px"><select id="testColorName" onchange="updateCatalogVesselPreview()"><option value="">Elegir color</option><option>Rojo</option><option>Azul</option><option>Celeste</option><option>Morado</option><option>Verde</option><option>Amarillo</option><option>Gris</option><option>Negro</option><option>Otro</option></select><input id="testColor" type="color" value="#169bb3" oninput="updateCatalogVesselPreview()" aria-label="Elegir color personalizado"></div><span class="field-help">El color solo se configura con referencia del aditivo y el tubo. Deja sin definir cuando no exista una referencia.</span></div><div class="field"><label for="testVolume">Volumen o cantidad requerida</label><input id="testVolume" placeholder="Sin configurar"></div><div class="field"><label for="testFasting">Ayuno / preparación</label><input id="testFasting" placeholder="Ej. Ayuno de 8 a 12 horas (si aplica)"></div><div class="field"><label for="testConditions">Condiciones de toma</label><input id="testConditions" placeholder="Ej. Toma preferiblemente por la mañana"></div><div class="field"><label for="testMethod">Método (opcional)</label><input id="testMethod" placeholder="Pendiente de configurar"></div><div class="field full"><label for="testInstructions">Instrucciones adicionales</label><input id="testInstructions" placeholder="Indicaciones según protocolo validado"></div><div class="field full"><label for="testActive">Disponibilidad de la prueba</label><select id="testActive"><option value="active">Activa: disponible para solicitudes</option><option value="inactive">Inactiva: no aparece en nuevas solicitudes</option></select></div></div><div class="form-actions"><button class="btn primary" onclick="saveTest()">Guardar prueba</button><button class="btn" onclick="resetTestForm()">Limpiar formulario</button></div></section><section class="panel form-panel"><div class="panel-head" style="padding:0 0 12px;border:0"><h2>Tu catálogo</h2><span id="settingsCatalogCount" class="badge">0</span></div><div class="field"><label for="settingsCatalogSearch">Buscar prueba para editar</label><input id="settingsCatalogSearch" type="search" placeholder="Nombre, código, muestra o recipiente" oninput="queueCatalogSearch()"></div><div id="settingsCatalogList" class="list-stack"><div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div></div></section></div>
+ <details class="fr2-catalog-archive" id="catalogArchivedPanel" ontoggle="paintCatalogArchive()" hidden><summary><span>Pruebas inactivas</span><span id="catalogArchivedCount" class="badge">0</span></summary><div id="catalogArchivedList" class="fr2-catalog-archive-list"></div></details>
 </section>
 <section class="settings-section" id="settings-templates" hidden><div class="panel form-panel"><h2>Plantillas de Atención individual</h2><p class="section-description">Define los campos visibles y obligatorios, las pruebas permitidas y los documentos requeridos para cada servicio. Estas plantillas solo afectan a los expedientes particulares.</p><div class="fields"><div class="field"><label for="attentionTemplateSelect">Tipo de atención</label><select id="attentionTemplateSelect" onchange="loadAttentionTemplateEditor()"></select></div><div class="field"><label for="attentionTemplateTests">Pruebas permitidas (separadas por coma)</label><input id="attentionTemplateTests" placeholder="Dejar vacío para usar las pruebas sugeridas"></div><div class="field full"><label for="attentionTemplateDocs">Documentos requeridos (separados por coma)</label><input id="attentionTemplateDocs" placeholder="Ej. Orden médica, consentimiento"></div></div><div class="divider"></div><div class="dashboard-grid"><div><h3>Campos visibles</h3><div id="attentionTemplateVisibleFields" class="template-check-grid"></div></div><div><h3>Campos obligatorios</h3><div id="attentionTemplateRequiredFields" class="template-check-grid"></div></div></div><div class="form-actions"><button class="btn primary" onclick="saveAttentionTemplate()">Guardar plantilla</button><button class="btn" onclick="resetAttentionTemplate()">Restablecer predeterminada</button></div></div></section>
 <section class="settings-section" id="settings-services" hidden>
@@ -1108,7 +1108,7 @@ function toggleDrawer(){var panel=$('sidebar'),fab=$('moduleFab'),open=!panel.cl
 function showSettings(tab){document.querySelectorAll('.settings-section').forEach(function(el){el.hidden=el.id!=='settings-'+tab});document.querySelectorAll('[data-settings]').forEach(function(el){el.classList.toggle('active',el.dataset.settings===tab)});if(tab==='catalog')renderCatalog()}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('sidebar').classList.contains('open'))toggleDrawer()});document.addEventListener('click',function(e){if($('sidebar').classList.contains('open')&&!e.target.closest('#sidebar')&&!e.target.closest('#moduleFab')&&!e.target.closest('#fr2MenuToggle'))toggleDrawer()});
 function init(){
- $('todayChip').textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+ const today=$('todayChip');if(today)today.textContent=new Date().toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
  $('journeyDate').value=state.journey.date;$('journeyStart').value=state.journey.start;$('journeyEnd').value=state.journey.end;$('journeyResponsible').value=state.journey.responsible;
  $('companyName').value=state.company.name;$('companyContact').value=state.company.contact;$('includePatientList').checked=!!state.includeJourneyPatients;
  $('journeyDate').addEventListener('change',function(){state.journey.date=this.value;touchJourney();save();renderReport()});$('journeyCompany').addEventListener('change',function(){state.journey.companyId=this.value;touchJourney();save();renderReport()});
@@ -1310,6 +1310,25 @@ async function restoreTest(id){
  renderAll();toast('Prueba reactivada. Verificando sincronización…');await confirmCatalogCloudSync('Reactivación de "'+t.name+'".');
 }
 let catalogListLimit=70,catalogLastSearch='',catalogLastFilter='',catalogDetailRevision='';
+const CATALOG_ADMIN_PAGE=60;
+let catalogAdminLimit=CATALOG_ADMIN_PAGE,catalogArchiveLimit=CATALOG_ADMIN_PAGE;
+let catalogAdminTerm='',catalogAdminRevision='',catalogArchiveRevision='';
+let catalogArchiveRows=[];
+function appendCatalogPageButton(host,visible,total,loadMore){
+ if(total<=visible)return;
+ const button=document.createElement('button');button.type='button';button.className='btn catalog-search-more';
+ button.textContent='Mostrar más ('+visible+' de '+total+')';
+ button.addEventListener('click',loadMore);host.append(button);
+}
+function paintCatalogArchive(){
+ const panel=$('catalogArchivedPanel'),host=$('catalogArchivedList');
+ if(!panel?.open||!host)return;
+ const marker=catalogDetailRevision+'|'+catalogArchiveLimit;
+ if(marker===catalogArchiveRevision)return;
+ catalogArchiveRevision=marker;
+ host.innerHTML=catalogArchiveRows.slice(0,catalogArchiveLimit).map(function(t){return '<article class="fr2-catalog-archive-item"><div><strong>'+esc(t.name)+'</strong><small>'+esc(t.sample||'Muestra pendiente')+' · '+esc(t.vessel||'Recipiente pendiente')+'</small></div><span class="list-actions"><button class="btn" type="button" onclick="editTest(\''+esc(t.id)+'\')">Editar</button><button class="btn primary" type="button" onclick="restoreTest(\''+esc(t.id)+'\')">Reactivar</button></span></article>'}).join('');
+ appendCatalogPageButton(host,catalogArchiveLimit,catalogArchiveRows.length,()=>{catalogArchiveLimit+=CATALOG_ADMIN_PAGE;paintCatalogArchive();});
+}
 function normalizeCatalogSearch(text){return String(text==null?'':text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]+/g,' ').trim();}
 let catalogSearchFrame=0;
 function queueCatalogSearch(){
@@ -1413,7 +1432,7 @@ function showCatalogDetails(id){
  wrap.hidden=false;wrap.querySelector('.catalog-details-close')?.focus();
 }
 function renderCatalog(){
- const list=$('catalogList'),settings=$('settingsCatalogList'),archivePanel=$('catalogArchivedPanel'),archiveList=$('catalogArchivedList');
+ const list=$('catalogList'),settings=$('settingsCatalogList'),archivePanel=$('catalogArchivedPanel');
  if(!list)return;
  const all=Array.isArray(state.catalog)?state.catalog.filter(function(t){return t&&typeof t==='object'}):[];
  const active=all.filter(function(t){return t.active!==false}),archived=all.filter(function(t){return t.active===false});
@@ -1450,9 +1469,27 @@ function renderCatalog(){
   more.addEventListener('click',showMoreCatalog);list.append(more);
  }
  }
- if(settings&&detailsChanged){refreshCatalogVesselOptions();}
- if(settings&&detailsChanged)settings.innerHTML=all.length?all.slice().sort(function(a,b){return(a.active===false)-(b.active===false)||String(a.name||'').localeCompare(String(b.name||''),'es')}).map(function(t){return '<div class="list-row'+(t.active===false?' fr2-archived-row':'')+'"><span><strong>'+esc(t.name)+'</strong><small>'+esc(t.sample||'Muestra pendiente')+' · '+esc(t.vessel||'Recipiente pendiente')+(t.fasting?' · Ayuno: '+esc(t.fasting):'')+' · '+(t.active===false?'Inactiva':'Activa')+'</small></span><span class="list-actions"><button class="btn" type="button" onclick="editTest(\''+esc(t.id)+'\')">Editar</button>'+(t.active===false?'<button class="btn primary" type="button" onclick="restoreTest(\''+esc(t.id)+'\')">Activar</button>':'<button class="btn danger" type="button" onclick="deleteTest(\''+esc(t.id)+'\')">Desactivar</button>')+'</span></div>'}).join(''):'<div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div>';
- if(archivePanel){archivePanel.hidden=archived.length===0;if($('catalogArchivedCount'))$('catalogArchivedCount').textContent=archived.length;if(archiveList&&detailsChanged)archiveList.innerHTML=archived.map(function(t){return '<article class="fr2-catalog-archive-item"><div><strong>'+esc(t.name)+'</strong><small>'+esc(t.sample||'Muestra pendiente')+' · '+esc(t.vessel||'Recipiente pendiente')+'</small></div><span class="list-actions"><button class="btn" type="button" onclick="editTest(\''+esc(t.id)+'\')">Editar</button><button class="btn primary" type="button" onclick="restoreTest(\''+esc(t.id)+'\')">Activar</button></span></article>'}).join('')}
+ if(detailsChanged&&$('catalogVesselFields')&&!$('catalogVesselFields').hidden)refreshCatalogVesselOptions();
+ const adminViewActive=$('view-settings')?.classList.contains('active')===true&&!$('settings-catalog')?.hidden;
+ if(archivePanel){
+  archivePanel.hidden=archived.length===0;
+  if($('catalogArchivedCount'))$('catalogArchivedCount').textContent=archived.length;
+  if(detailsChanged){catalogArchiveRows=archived;catalogArchiveLimit=CATALOG_ADMIN_PAGE;catalogArchiveRevision='';}
+ }
+ if(adminViewActive&&settings){
+ const adminTerm=normalizeCatalogSearch($('settingsCatalogSearch')?.value);
+ if(adminTerm!==catalogAdminTerm||detailsChanged){catalogAdminTerm=adminTerm;catalogAdminLimit=CATALOG_ADMIN_PAGE;}
+ const adminMarker=revision+'|'+adminTerm+'|'+catalogAdminLimit;
+ if(adminMarker!==catalogAdminRevision){
+ catalogAdminRevision=adminMarker;
+ const ordered=all.filter(t=>catalogSearchMatches(t,adminTerm)).sort((a,b)=>(a.active===false)-(b.active===false)||String(a.name||'').localeCompare(String(b.name||''),'es'));
+ const rendered=ordered.slice(0,catalogAdminLimit);
+ settings.innerHTML=rendered.length?rendered.map(function(t){return '<div class="list-row'+(t.active===false?' fr2-archived-row':'')+'"><span><strong>'+esc(t.name)+'</strong><small>'+esc(t.sample||'Muestra pendiente')+' · '+esc(t.vessel||'Recipiente pendiente')+(t.fasting?' · Ayuno: '+esc(t.fasting):'')+' · '+(t.active===false?'Inactiva':'Activa')+'</small></span><span class="list-actions"><button class="btn" type="button" onclick="editTest(\''+esc(t.id)+'\')">Editar</button>'+(t.active===false?'<button class="btn primary" type="button" onclick="restoreTest(\''+esc(t.id)+'\')">Activar</button>':'<button class="btn danger" type="button" onclick="deleteTest(\''+esc(t.id)+'\')">Desactivar</button>')+'</span></div>'}).join(''):'<div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div>';
+ appendCatalogPageButton(settings,rendered.length,ordered.length,()=>{catalogAdminLimit+=CATALOG_ADMIN_PAGE;renderCatalog();});
+ if(adminTerm&&!rendered.length)settings.textContent='No hay pruebas que coincidan.';
+ }
+ paintCatalogArchive();
+ }
  const quick=$('quickTest');if(quick&&detailsChanged)quick.innerHTML='<option value="">Seleccionar prueba…</option>'+active.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'}).join('');
 }
 function changeCount(id,delta){const item=state.selected.find(function(x){return x.testId===id});if(!item)return;item.count=Math.max(0,item.count+delta);if(item.count===0)state.selected=state.selected.filter(function(x){return x.testId!==id});touchJourney();save();renderAll()}
@@ -1485,8 +1522,11 @@ function patientsForJourney(){
   var key=String(e.id||String(e.journeyId)+'|'+String(e.patientRecordId||e.patientId||''));
   if(!unique.has(key))unique.set(key,e);
  });
+ const patientsById=new Map();
+ // Un solo recorrido. Conservar la primera coincidencia, igual que Array.find.
+ patients.forEach(function(p){if(!patientsById.has(p.id))patientsById.set(p.id,p)});
  var joined=Array.from(unique.values()).map(function(e){
-  var p=patients.find(function(x){return x.id===e.patientRecordId})||patients.find(function(x){return x.id===e.patientId})||{};
+  var p=patientsById.get(e.patientRecordId)||patientsById.get(e.patientId)||{};
   return Object.assign({},p,{journeyId:e.journeyId,journeyDate:e.journeyDate,testIds:Array.isArray(e.testIds)?e.testIds:[],testStatuses:e.testStatuses||{},participantId:e.id||('je-history-'+String(e.journeyId)+'-'+String(p.id||e.patientId||'')),patientId:p.id||e.patientId||e.patientRecordId||''});
  });
  var seen=new Set(joined.map(function(p){return String(p.patientId)}));
@@ -1713,10 +1753,23 @@ function updateJourneyPatientTestSummary(){
   };
  }
 }
+const JOURNEY_TEST_PAGE=32;
+let journeyTestLimit=JOURNEY_TEST_PAGE,journeyTestTerm='';
+const journeySearchCache=new WeakMap();
+function journeyTestSearchText(test){
+ const source=[test.name,test.code,test.testCode,test.abbreviation,test.sample,test.vessel].filter(Boolean).join(' ');
+ const cached=journeySearchCache.get(test);
+ if(cached?.source===source)return cached.normalized;
+ const normalized=normalizeJourneyPatientTestSearch(source);
+ journeySearchCache.set(test,{source,normalized});
+ return normalized;
+}
+function showMoreJourneyTests(){journeyTestLimit+=JOURNEY_TEST_PAGE;renderJourneyPatientChoices();}
 function renderJourneyPatientChoices(){
  const host=$('journeyPatientTestChoices'),panel=$('journeyTestPicker'),search=$('journeyPatientTestSearch');
  if(!host||!panel)return;
  const term=normalizeJourneyPatientTestSearch(search&&search.value||'');
+ if(term!==journeyTestTerm){journeyTestTerm=term;journeyTestLimit=JOURNEY_TEST_PAGE;}
  const draft=readJourneyDraft(),selected=new Set((Array.isArray(draft.selectedTestIds)?draft.selectedTestIds:[]).map(String));
  if(!term){
   panel.hidden=true;
@@ -1727,13 +1780,14 @@ function renderJourneyPatientChoices(){
  const tokens=term.split(' ').filter(Boolean);
  const activeTests=(Array.isArray(state.catalog)?state.catalog:[]).filter(function(t){
   if(!t||t.active===false||!t.id)return false;
-  const searchable=normalizeJourneyPatientTestSearch([t.name,t.code,t.testCode,t.abbreviation,t.sample,t.vessel].filter(Boolean).join(' '));
+  const searchable=journeyTestSearchText(t);
   return tokens.every(function(token){return searchable.includes(token)});
  });
  panel.hidden=false;
- host.innerHTML=activeTests.length?activeTests.map(function(t){
-  return '<label class="test-choice '+(selected.has(String(t.id))?'selected':'')+'" data-test-search="'+esc(normalizeJourneyPatientTestSearch([t.name,t.code,t.testCode,t.abbreviation,t.sample,t.vessel].filter(Boolean).join(' ')))+'"><input type="checkbox" name="journeyPatientTest" value="'+esc(t.id)+'" '+(selected.has(String(t.id))?'checked':'')+'><span class="test-choice-icon">'+vesselSvg(t)+'</span><span class="test-choice-copy"><span class="choice-name">'+esc(t.name||'Prueba sin nombre')+'</span><small>'+esc(t.vessel||t.sample||'Recipiente según catálogo')+'</small></span><span class="choice-selected">Seleccionada</span></label>';
+ host.innerHTML=activeTests.length?activeTests.slice(0,journeyTestLimit).map(function(t){
+  return '<label class="test-choice '+(selected.has(String(t.id))?'selected':'')+'" data-test-search="'+esc(journeyTestSearchText(t))+'"><input type="checkbox" name="journeyPatientTest" value="'+esc(t.id)+'" '+(selected.has(String(t.id))?'checked':'')+'><span class="test-choice-icon">'+vesselSvg(t)+'</span><span class="test-choice-copy"><span class="choice-name">'+esc(t.name||'Prueba sin nombre')+'</span><small>'+esc(t.vessel||t.sample||'Recipiente según catálogo')+'</small></span><span class="choice-selected">Seleccionada</span></label>';
  }).join(''):'<div class="empty-state journey-filter-empty" role="status">No se encontraron pruebas que coincidan con tu búsqueda.</div>';
+ if(activeTests.length>journeyTestLimit)host.insertAdjacentHTML('beforeend','<button class="btn catalog-search-more" type="button" onclick="showMoreJourneyTests()">Mostrar más ('+journeyTestLimit+' de '+activeTests.length+')</button>');
  host.querySelectorAll('input[name="journeyPatientTest"]').forEach(function(input){
   input.onchange=function(){
    const current=readJourneyDraft(),ids=new Set((Array.isArray(current.selectedTestIds)?current.selectedTestIds:[]).map(String));
@@ -1999,7 +2053,7 @@ function indPrint(p,only){var target=document.getElementById('individualPrintRep
 function printPatientHistory(attentionId){var p=indPatient();if(!p)return;var a=attentionId?(p.attentions||[]).find(function(x){return x.id===attentionId}):null;indPrint(p,a)}
 function exportPatientCSV(){var p=indPatient();if(!p)return;var rows=[['Paciente',p.name],['Cédula',p.document],['Fecha','Tipo','Profesional','Motivo','Prueba','Resultado','Estado','Observaciones','Conclusión']];(p.attentions||[]).forEach(function(a){(a.tests||[]).forEach(function(t){rows.push([a.date,a.type,a.professional,a.reason,t.name||t,t.result||'',t.status||'',t.observations||'',t.conclusion||''])})});var csv='\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='historial-'+(p.document||'paciente').replace(/[^a-z0-9-_]/gi,'_')+'.csv';a.click();URL.revokeObjectURL(a.href)}
 function sharePatientReport(attentionId){var p=indPatient();if(!p)return;var att=attentionId?(p.attentions||[]).find(function(x){return x.id===attentionId}):null;var text='Reporte de atención individual: '+p.name+' · Cédula '+p.document+(att?' · '+indDate(att.date)+' · '+att.type:' · '+(p.attentions||[]).length+' atenciones');if(navigator.share)navigator.share({title:'Reporte de atención',text:text}).catch(function(){});else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}
-document.addEventListener('DOMContentLoaded',function(){indNormPatients();renderPatients();['attentionDate','attentionProfessional','attentionType','attentionReason'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',renderAttentionSummary)})});
+document.addEventListener('DOMContentLoaded',function(){if($('view-patients')?.classList.contains('active'))renderPatients();['attentionDate','attentionProfessional','attentionType','attentionReason'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',renderAttentionSummary)})});
 </script>
 
 <script>
@@ -3296,7 +3350,7 @@ var oldDeleteBox=window.deleteClinicalStorageBox;
 <script src="./cloud-state-sync.js?v=20261113-remove1"></script>
 <script src="./patient-cloud-sync.js?v=20261113-remove1"></script>
 <script src="./clinical-cloud-sync.js?v=20261113-sync4"></script>
-<script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261206-catalogo-central-221"></script>
+<script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261207-respuesta-rapida"></script>
 <script src="./notifications-center.js?v=20261122-android-sla-1"></script>
 <script src="./configuracion.js?v=20261106-multirole1"></script>
 <script src="./audit-history.js?v=20261113-one-history"></script>

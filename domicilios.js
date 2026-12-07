@@ -683,10 +683,10 @@ async function connectCloud(){
   // Mostrar acciones autorizadas tan pronto se confirma el rol, sin esperar
   // al catálogo o a la consulta de domicilios (que pueden fallar por red).
   if($('hvRows'))render();
-  // El historial se consulta directamente, en paralelo a la agenda. No espera al catálogo.
+  // Priorizar la agenda; conservar lectura directa al abrir Historial.
   cloud.ready=true;
   const agendaLoad=loadCloudVisits().catch(error=>{cloudNotice('La agenda no se pudo actualizar: '+(error.message||'Error de red'),true);return false});
-  void refreshHomeVisitHistory();
+  if(activeTab==='history')void refreshHomeVisitHistory();
   await agendaLoad;
   const n=$('hvConnectionNotice');if(n&&cloudDataVerified)n.style.display='none';
   syncPushActivationUI();registerPushIfPermitted();
@@ -819,7 +819,39 @@ function selectionForPicker(prefix){
  return prefix==='hvTests'?newTestSelection:moreTestSelection;
 }
 function testPicker(prefix){return '<div class="hv-test-picker"><input id="'+prefix+'Search" type="search" autocomplete="off" placeholder="Escribe el nombre o código de la prueba…" aria-label="Buscar prueba por nombre o código" aria-expanded="false" aria-controls="'+prefix+'Choices"><div class="hv-test-dropdown" id="'+prefix+'Dropdown" hidden><div id="'+prefix+'Choices" class="hv-test-choices" role="listbox" aria-label="Coincidencias de pruebas"></div></div><div id="'+prefix+'Selected" class="hv-selected-tests" aria-live="polite"></div></div>'}
-function drawTestPicker(prefix,filter,show){let ids=selectionForPicker(prefix),normalize=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('es'),q=normalize(filter),codeOf=t=>t.code||t.codigo||t.testCode||t.serviceCode||'',items=q?catalog().filter(t=>[t.name,codeOf(t),t.abbreviations,t.aliases,t.category,t.description].some(value=>normalize(value).includes(q))):[],host=$(prefix+'Choices'),selectedHost=$(prefix+'Selected'),dropdown=$(prefix+'Dropdown'),input=$(prefix+'Search');if(!host||!selectedHost)return;host.innerHTML=items.length?items.map(t=>'<button type="button" class="hv-test-result" data-add-test="'+esc(t.id)+'" data-prefix="'+prefix+'" role="option"><b>'+esc(t.name)+'</b>'+(codeOf(t)?'<small>Código: '+esc(codeOf(t))+'</small>':'')+'</button>').join(''):q?'<div class="hv-empty">No se encontró ninguna prueba con ese nombre o código.</div>':'';if(dropdown){dropdown.hidden=!q||!show;if(input)input.setAttribute('aria-expanded',String(!dropdown.hidden))}selectedHost.innerHTML=ids.map(id=>{let t=catalog().find(x=>x.id===id);return t?'<span class="hv-test-chip">'+esc(t.name)+' <button type="button" data-remove-test="'+esc(id)+'" data-prefix="'+prefix+'" aria-label="Quitar '+esc(t.name)+'">×</button></span>':''}).join('')}
+const HOME_TEST_PAGE=32,homeTestPages=new Map(),homeTestSearchCache=new WeakMap();
+const normalizeHomeTestQuery=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('es');
+const homeTestCode=t=>t.code||t.codigo||t.testCode||t.serviceCode||'';
+function homeTestSearchFields(t){
+ const input=[t.name,homeTestCode(t),t.abbreviations,t.aliases,t.category,t.description].map(v=>String(v||''));
+ const cached=homeTestSearchCache.get(t);
+ if(cached&&input.every((value,index)=>value===cached.input[index]))return cached.fields;
+ const fields=input.map(normalizeHomeTestQuery);
+ homeTestSearchCache.set(t,{input,fields});
+ return fields;
+}
+function drawTestPicker(prefix,filter,show){
+ const host=$(prefix+'Choices'),selectedHost=$(prefix+'Selected'),dropdown=$(prefix+'Dropdown'),input=$(prefix+'Search');
+ if(!host||!selectedHost)return;
+ const q=normalizeHomeTestQuery(filter),previous=homeTestPages.get(prefix);
+ const limit=previous?.query===q?previous.limit:HOME_TEST_PAGE;
+ homeTestPages.set(prefix,{query:q,limit});
+ const complete=catalog(),ids=selectionForPicker(prefix);
+ // Nunca pintar coincidencias en un desplegable cerrado.
+ const items=q&&show?complete.filter(t=>homeTestSearchFields(t).some(value=>value.includes(q))):[];
+ host.innerHTML=items.length?items.slice(0,limit).map(t=>'<button type="button" class="hv-test-result" data-add-test="'+esc(t.id)+'" data-prefix="'+prefix+'" role="option"><b>'+esc(t.name)+'</b>'+(homeTestCode(t)?'<small>Código: '+esc(homeTestCode(t))+'</small>':'')+'</button>').join(''):q&&show?'<div class="hv-empty">No se encontró ninguna prueba con ese nombre o código.</div>':'';
+ if(items.length>limit){
+  const more=document.createElement('button');
+  more.type='button';more.className='btn';more.textContent='Mostrar más ('+limit+' de '+items.length+')';
+  more.addEventListener('click',()=>{homeTestPages.set(prefix,{query:q,limit:limit+HOME_TEST_PAGE});drawTestPicker(prefix,input?.value||'',true);});
+  (dropdown||host).querySelector('[data-home-tests-more]')?.remove();
+  more.dataset.homeTestsMore='1';(dropdown||host).append(more);
+ }else (dropdown||host).querySelector('[data-home-tests-more]')?.remove();
+ if(dropdown){dropdown.hidden=!q||!show;if(input)input.setAttribute('aria-expanded',String(!dropdown.hidden))}
+ const selected=new Map();
+ if(ids.length){const wanted=new Set(ids);for(const t of complete)if(wanted.has(t.id)&&!selected.has(t.id))selected.set(t.id,t);}
+ selectedHost.innerHTML=ids.map(id=>{const t=selected.get(id);return t?'<span class="hv-test-chip">'+esc(t.name)+' <button type="button" data-remove-test="'+esc(id)+'" data-prefix="'+prefix+'" aria-label="Quitar '+esc(t.name)+'">×</button></span>':''}).join('');
+}
 function toggleTest(prefix,id){let ids=selectionForPicker(prefix),at=ids.indexOf(id);if(at>=0)ids.splice(at,1);else ids.push(id);let input=$(prefix+'Search');if(input)input.value='';drawTestPicker(prefix,'',false)}
 
 function reset(){['hvName','hvDoc','hvPhone','hvEmail','hvAddress','hvAssignee','hvAssigneePhone','hvPatientLookup'].forEach(id=>{if($(id))$(id).value=''});['hvPatientId','hvBirthDate'].forEach(id=>{if($(id))$(id).value=''});if($('hvSex'))$('hvSex').value='';if($('hvPatientLookupStatus'))$('hvPatientLookupStatus').textContent='Busca el expediente antes de registrar un paciente nuevo.';selectedProfessional=null;if($('hvProfessionalResults'))$('hvProfessionalResults').innerHTML='';$('hvDate').value=today();$('hvTime').value='08:00';if($('hvPriority'))$('hvPriority').value='normal';newTestSelection=[];if($('hvTestsSearch'))$('hvTestsSearch').value='';drawTestPicker('hvTests','');window.FleboHomeVisitPDF?.reset?.()}
