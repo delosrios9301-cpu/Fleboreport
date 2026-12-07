@@ -1,8 +1,8 @@
 {
-  "versionCode": 36,
-  "versionName": "2.25",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.25",
-  "notes": "Domicilios de hoy antes de la carga completa y registro de muestras con borrador cifrado.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.25/FleboReport-2.25.apk",
-  "sha256": "98f41751451adf8f4d4c2613801ee61e12b98c1036877b4198e4add7d04f2f82"
+  "versionCode": 37,
+  "versionName": "2.26",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.26",
+  "notes": "Clínica Clara, panel Push reparado y carga de indicadores bajo demanda.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.26/FleboReport-2.26.apk",
+  "sha256": "ddda7751acb0067467591218d84698ff0cd346df30386d3bf4ebf4cd24bffd80"
 }
