@@ -1,8 +1,8 @@
 {
-  "versionCode": 33,
-  "versionName": "2.22",
-  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.22",
-  "notes": "Recipientes reutilizables con siluetas en el catálogo de pruebas.",
-  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.22/FleboReport-2.22.apk",
-  "sha256": "8c3125d0328c7b5820f52be836dacbf52faaa9a54402582cd9dc0ad09fa79b27"
+  "versionCode": 34,
+  "versionName": "2.23",
+  "releasePage": "https://github.com/delosrios9301-cpu/Fleboreport/releases/tag/android-v2.23",
+  "notes": "Respuesta más rápida en Catálogo, Jornada y Domicilios.",
+  "apkUrl": "https://github.com/delosrios9301-cpu/Fleboreport/releases/download/android-v2.23/FleboReport-2.23.apk",
+  "sha256": "07e6e198bc9d327d9d456862a15507f1e326e703930ac05e425221f3cf5d48ae"
 }
