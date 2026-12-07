@@ -234,6 +234,15 @@ public class FleboIdScannerPlugin extends Plugin {
 
     @PluginMethod
     public void scan(PluginCall call) {
+        openCamera(call, false);
+    }
+
+    @PluginMethod
+    public void scanTube(PluginCall call) {
+        openCamera(call, true);
+    }
+
+    private void openCamera(PluginCall call, boolean tubeMode) {
         if (scanning) {
             call.reject("Ya existe un escaneo en curso.");
             return;
@@ -241,10 +250,11 @@ public class FleboIdScannerPlugin extends Plugin {
         scanning = true;
         try {
             Intent intent = new Intent(getActivity(), FleboQrCameraActivity.class);
+            intent.putExtra("tubeMode", tubeMode);
             startActivityForResult(call, intent, "onScanResult");
         } catch (Exception error) {
             scanning = false;
-            call.reject("No se pudo abrir el lector de cédulas. Reintenta desde Jornada.");
+            call.reject(tubeMode ? "No se pudo abrir el lector de tubos." : "No se pudo abrir el lector de cédulas. Reintenta desde Jornada.");
         }
     }
 
@@ -273,7 +283,7 @@ public class FleboIdScannerPlugin extends Plugin {
         // Solo se transmite al formulario web de la app, nunca a un servidor o log.
         JSObject response = new JSObject();
         response.put("qr", value);
-        response.put("format", "QR_CODE");
+        response.put("format", data.getBooleanExtra("tubeMode", false) ? "TUBE_LABEL" : "QR_CODE");
         call.resolve(response);
     }
     /**

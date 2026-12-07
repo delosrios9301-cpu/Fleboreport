@@ -76,3 +76,9 @@ jobs:
         env:
           PGPASSWORD: test-only
         run: psql -h 127.0.0.1 -U postgres -d fleboreport_test -v ON_ERROR_STOP=1 -f tests/active-member-visit-access.postgres.sql
+      - name: Verify tube reception, scoped access and aliquot custody
+        env:
+          PGPASSWORD: test-only
+        run: |
+          createdb -h 127.0.0.1 -U postgres fleboreport_tubes
+          psql -h 127.0.0.1 -U postgres -d fleboreport_tubes -v ON_ERROR_STOP=1 -f tests/tube-reception.postgres.sql
