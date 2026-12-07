@@ -418,5 +418,5 @@ permissionObserver.observe(document.documentElement,{
  attributeFilter:['hidden','class','style','aria-label','title','data-action','data-permission-action','data-permission-module','data-permission-action'],
  characterData:true
 });if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-window.FleboAuth={init,get client(){return client},get user(){return currentUser},get membership(){return currentMembership}};
+window.FleboAuth={init,get client(){return client},get user(){return currentUser},get membership(){return currentMembership},get accessVerified(){return !!(!membershipChecking&&permissionsLoaded&&currentUser&&currentMembership?.active===true)}};
 })();

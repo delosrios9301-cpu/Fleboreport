@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   # La escritura del manifiesto con GITHUB_TOKEN no dispara push en Actions.
   workflow_run:
-    workflows: ['Publicar TALCSYS Lab Android 2.23']
+    workflows: ['Publicar TALCSYS Lab Android 2.24']
     types: [completed]
     branches: [main]
 
