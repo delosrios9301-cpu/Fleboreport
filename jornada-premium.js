@@ -326,15 +326,15 @@
   // formulario completo; la portada solo ofrece un acceso a ese registro.
   const register=makeCard(()=>openWorkspace('patient'),'Registrar paciente',
    'Nombre, apellidos, cédula, nacimiento, sexo y pruebas',icons.id,'register');
-  actions.appendChild(register);
+  actions.prepend(register);
   const input=byId('journeyPatientId');
   if(input){input.placeholder='Ingresa la cédula o identificación';input.setAttribute('aria-label','Cédula o identificación del paciente');}
   const patients=makeCard(()=>openWorkspace('patients'),'Pacientes en toma','0 pacientes con muestras pendientes',icons.users,'patients');
   patients.querySelector('small').id='jpPatientsInTakeSummary';
   actions.appendChild(patients);
-  active.insertAdjacentElement('afterend',actions);
+  active.insertAdjacentElement('beforebegin',actions);
   // Reubicamos la acción REAL de reportes: mantiene openJourneyReportSetup().
-  actions.insertAdjacentElement('afterend',report);
+  active.insertAdjacentElement('afterend',report);
   // El botón real de registro se conserva (sin duplicados) y se fija al
   // fondo del panel deslizante, en lugar de quedar oculto tras el formulario.
   const intake=view.querySelector('.journey-entry-panel');

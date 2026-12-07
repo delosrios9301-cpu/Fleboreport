@@ -189,10 +189,17 @@
   }
   const flow=home.querySelector('.hp-dashboard-flow');
   const heading=flow?.querySelector('.hp-home-heading');
-  if(flow&&p.parentElement!==flow){
-   if(heading)heading.insertAdjacentElement('afterend',p);
-   else flow.prepend(p);
-  }else if(!p.parentElement)home.append(p);
+  let indicator=$('ccIndicators');
+  if(!indicator){
+   indicator=el('details','cc-indicators');indicator.id='ccIndicators';
+   indicator.append(el('summary','','Actividad e indicadores del laboratorio'));
+   indicator.addEventListener('toggle',()=>{if(indicator.open&&onHome())void refresh();});
+   const today=$('ccToday');
+   if(today?.parentElement===flow)today.after(indicator);
+   else if(heading)heading.after(indicator);
+   else (flow||home).prepend(indicator);
+  }
+  if(p.parentElement!==indicator)indicator.append(p);
   const launch=flow?.querySelector('.cm-launchpad');
   if(launch&&!launch.closest('.dl-live-access-details')){
    const access=el('details','dl-live-access-details');
@@ -328,7 +335,7 @@
   host.append(series);
  }
  function paint(){
-  ensurePanel();paintKpis();paintHighlights();paintDetails();
+  ensurePanel();if(!$('ccIndicators')?.open)return;paintKpis();paintHighlights();paintDetails();
   const d=data;
   const status=$('dlLiveVisitSummary');
   if(status)status.textContent=d
@@ -398,7 +405,7 @@
   return counts;
  }
  async function refresh(force=false){
-  ensurePanel();if(!onHome()&&!force)return false;
+  ensurePanel();if(!$('ccIndicators')?.open||(!onHome()&&!force))return false;
   const session=auth();
   if(!session){
    data=null;verifiedWorkspace='';lastFetch=0;paintKpis();
