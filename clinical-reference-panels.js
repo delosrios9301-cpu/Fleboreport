@@ -106,6 +106,7 @@
   });
   renderStudyCards();
   renderReviewCards();
+  get('studyEvidenceSearch')?.dispatchEvent(new Event('study-refresh'));
  }
  function pickStudy(id){
   currentStudyTab('recepcion');
@@ -263,6 +264,7 @@
   scroll.appendChild(note);
   const guidance=node('p','crx-review-guidance','Confirma que el estudio, la visita, el tipo de muestra y las fechas corresponden al sujeto registrado.');
   scroll.prepend(identity,status,details,guidance);
+  const evidence=node('div');scroll.append(evidence);
   const feedback=node('p','crx-review-feedback');
   feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
   feedback.hidden=true;
@@ -406,6 +408,7 @@
     });
     busy=false;cancel.disabled=false;closeButton.disabled=false;
     updateReadOnly();toggleEditor(false);
+    window.FleboStudyReviewEvidence?.panel(evidence,reviewSample(sampleId)?.cloudId);
     message('Correcciones guardadas y auditadas. Verifica los datos antes de aprobar.');
    }catch(e){
     busy=false;cancel.disabled=false;closeButton.disabled=false;
@@ -490,6 +493,7 @@
   });
   overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
   document.body.appendChild(overlay);
+  window.FleboStudyReviewEvidence?.panel(evidence,sample.cloudId);
   document.addEventListener('keydown',handleKeys);
   refreshModal();
   closeButton.focus({preventScroll:true});
@@ -598,6 +602,7 @@
   const cards=node('div','crx-study-cards');cards.id='crxStudyCards';catalog.append(catHead,cards);
   const reviewStage=setSection(root,'crx-review-stage');reviewStage.id='crxStudyReview';
   reviewStage.appendChild(review);
+  window.FleboStudyReviewEvidence?.mountSearch(reviewStage,()=>data()?.clinicalStudies);
   const reviewCards=node('div','crx-review-cards');reviewCards.id='crxReviewCards';
   const counter=node('span','crx-count');counter.id='crxReviewCount';counter.textContent='0 pendientes';
   const panelHead=review.querySelector('.panel-head');
@@ -707,6 +712,7 @@
   if(sample){
    if(sample.processingNotes)card.append(node('p','crx-detail-notes',sample.processingNotes));
    if(sample.notes)card.append(node('p','crx-detail-notes',sample.notes));
+   if(sample.cloudId)card.append((()=>{const b=node('button','mesa-button','Consultar crioviales y cotejo');b.type='button';b.onclick=()=>window.FleboStudyReviewEvidence?.open(sample.cloudId);return b;})());
   }
   const original=Array.from(tds[7]?.querySelectorAll('button[onclick]')||[]).find(b=>!b.classList.contains('danger')&&!b.hidden&&!b.disabled&&b.getAttribute('aria-hidden')!=='true');
   const status=sample&&stateOf(sample);

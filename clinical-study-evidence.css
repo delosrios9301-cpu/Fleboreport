@@ -1,0 +1,13 @@
+.study-evidence{display:grid;gap:.7rem;margin:.7rem 0;min-width:0}
+.study-evidence-section,.study-evidence-registration,.study-evidence-search{border:1px solid #dce4f7;border-radius:.7rem;background:#f7f9ff;padding:.75rem;min-width:0;overflow-wrap:anywhere}
+.study-evidence-section h3,.study-evidence-search h3{font-size:1rem;margin:0 0 .45rem}
+.study-evidence-section h4{font-size:.88rem;margin:.6rem 0 .35rem}
+.study-evidence-section p,.study-evidence-muted,.study-evidence-search p{font-size:.84rem;margin:.3rem 0}
+.study-evidence-section ul{margin:.3rem 0;padding-left:1.15rem;font-size:.86rem}
+.study-evidence-section li span{display:block}
+.study-evidence-warning{background:#fff6e3;border:1px solid #e7c483;color:#744619}
+.study-evidence-registration{margin:.55rem 0}
+.study-evidence-search{display:grid;gap:.55rem;margin:0 0 .6rem}
+.study-evidence-search-results{display:grid;gap:.4rem}
+.study-evidence-dialog .mesa-dialog-body{max-height:78dvh;overflow:auto}
+.study-evidence input,.study-evidence textarea,.study-evidence select,.study-evidence-search input,.study-evidence-search select{font-size:16px}
