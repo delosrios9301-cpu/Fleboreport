@@ -1037,7 +1037,21 @@ body.fr2-app-authorized .topbar .fr2-sync-holder{display:none!important}
  <div id="catalogHeaderActions" class="catalog-auto-actions" role="group" aria-label="Administración de pruebas">
   <button class="btn primary fr2-catalog-new" type="button" data-permission-module="catalog" data-permission-action="create" onclick="startNewCatalogTest()"><span aria-hidden="true">＋</span> Nueva prueba</button>
  </div>
- <div class="module-grid"><section class="panel form-panel"><h2 id="catalogFormTitle">Agregar prueba al catálogo</h2><p class="section-description">Mantén las pruebas activas o inactivas. La configuración automática completa solo los datos respaldados; nunca inventa colores, volúmenes ni recipientes.</p><input id="catalogEditId" type="hidden"><div class="fields"><div class="field full"><label for="testName">Nombre de la prueba *</label><input id="testName" placeholder="Ej. HCG"></div><div class="field"><label for="testSample">Muestra</label><input id="testSample" placeholder="Sin configurar"></div><div class="field"><label for="testVessel">Recipiente o tubo</label><input id="testVessel" placeholder="Sin configurar"></div><div class="field"><label for="testColor">Color visual del recipiente</label><div style="display:flex;gap:8px"><select id="testColorName"><option value="">Elegir color</option><option>Rojo</option><option>Azul</option><option>Celeste</option><option>Morado</option><option>Verde</option><option>Amarillo</option><option>Gris</option><option>Negro</option><option>Otro</option></select><input id="testColor" type="color" value="#169bb3" aria-label="Elegir color personalizado"></div><span class="field-help">El color solo se configura con referencia del aditivo y el tubo. Deja sin definir cuando no exista una referencia.</span></div><div class="field"><label for="testShape">Forma del recipiente</label><select id="testShape"><option value="">Sin definir</option><option value="tube">Tubo</option><option value="jar">Frasco o envase</option></select></div><div class="field"><label for="testVolume">Volumen o cantidad requerida</label><input id="testVolume" placeholder="Sin configurar"></div><div class="field"><label for="testFasting">Ayuno / preparación</label><input id="testFasting" placeholder="Ej. Ayuno de 8 a 12 horas (si aplica)"></div><div class="field"><label for="testConditions">Condiciones de toma</label><input id="testConditions" placeholder="Ej. Toma preferiblemente por la mañana"></div><div class="field"><label for="testMethod">Método (opcional)</label><input id="testMethod" placeholder="Pendiente de configurar"></div><div class="field full"><label for="testInstructions">Instrucciones adicionales</label><input id="testInstructions" placeholder="Indicaciones según protocolo validado"></div><div class="field full"><label for="testActive">Disponibilidad de la prueba</label><select id="testActive"><option value="active">Activa: disponible para solicitudes</option><option value="inactive">Inactiva: no aparece en nuevas solicitudes</option></select></div></div><div class="form-actions"><button class="btn primary" onclick="saveTest()">Guardar prueba</button><button class="btn" onclick="resetTestForm()">Limpiar formulario</button></div></section><section class="panel form-panel"><div class="panel-head" style="padding:0 0 12px;border:0"><h2>Tu catálogo</h2><span id="settingsCatalogCount" class="badge">0</span></div><div id="settingsCatalogList" class="list-stack"><div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div></div></section></div>
+ <div class="module-grid"><section class="panel form-panel"><h2 id="catalogFormTitle">Agregar prueba al catálogo</h2><p class="section-description">Mantén las pruebas activas o inactivas. La configuración automática completa solo los datos respaldados; nunca inventa colores, volúmenes ni recipientes.</p><input id="catalogEditId" type="hidden"><div class="fields"><div class="field full"><label for="testName">Nombre de la prueba *</label><input id="testName" placeholder="Ej. HCG"></div><div class="field"><label for="testSample">Muestra</label><input id="testSample" placeholder="Sin configurar"></div><div class="field full" id="catalogVesselEditor">
+ <label for="testVesselExisting">Recipiente de la prueba</label>
+ <div class="catalog-vessel-actions">
+  <select id="testVesselExisting" onchange="useCatalogVessel()"><option value="">Elegir recipiente existente…</option></select>
+  <button class="btn" type="button" id="catalogVesselNew" data-permission-module="catalog" data-permission-action="create" aria-controls="catalogVesselFields" aria-expanded="false" onclick="newCatalogVessel()">＋ Crear recipiente</button>
+ </div>
+ <div id="catalogVesselFields" hidden>
+  <div class="catalog-vessel-actions">
+   <div class="field"><label for="testVessel">Nombre del recipiente</label><input id="testVessel" maxlength="120" placeholder="Ej. Frasco estéril" oninput="changeCatalogVesselName()"></div>
+   <div class="field"><label for="testShape">Silueta del recipiente</label><select id="testShape" onchange="updateCatalogVesselPreview()"><option value="">Detectar por el nombre</option><option value="tube">Tubo</option><option value="jar">Frasco o envase</option><option value="bottle">Botella</option><option value="cup">Vaso recolector</option><option value="swab">Hisopo</option><option value="bag">Bolsa</option><option value="slide">Portaobjetos</option><option value="plate">Placa</option><option value="vial">Vial o criovial</option><option value="generic">Otro recipiente</option></select></div>
+  </div>
+  <div class="catalog-vessel-preview"><span id="catalogVesselIcon" aria-hidden="true"></span><small id="catalogVesselHint" role="status"></small></div>
+  <small class="field-help">Guarda la prueba para reutilizar el recipiente. La silueta es solo visual: no define la muestra, el aditivo ni el color de la tapa.</small>
+ </div>
+</div><div class="field"><label for="testColor">Color visual del recipiente</label><div style="display:flex;gap:8px"><select id="testColorName" onchange="updateCatalogVesselPreview()"><option value="">Elegir color</option><option>Rojo</option><option>Azul</option><option>Celeste</option><option>Morado</option><option>Verde</option><option>Amarillo</option><option>Gris</option><option>Negro</option><option>Otro</option></select><input id="testColor" type="color" value="#169bb3" oninput="updateCatalogVesselPreview()" aria-label="Elegir color personalizado"></div><span class="field-help">El color solo se configura con referencia del aditivo y el tubo. Deja sin definir cuando no exista una referencia.</span></div><div class="field"><label for="testVolume">Volumen o cantidad requerida</label><input id="testVolume" placeholder="Sin configurar"></div><div class="field"><label for="testFasting">Ayuno / preparación</label><input id="testFasting" placeholder="Ej. Ayuno de 8 a 12 horas (si aplica)"></div><div class="field"><label for="testConditions">Condiciones de toma</label><input id="testConditions" placeholder="Ej. Toma preferiblemente por la mañana"></div><div class="field"><label for="testMethod">Método (opcional)</label><input id="testMethod" placeholder="Pendiente de configurar"></div><div class="field full"><label for="testInstructions">Instrucciones adicionales</label><input id="testInstructions" placeholder="Indicaciones según protocolo validado"></div><div class="field full"><label for="testActive">Disponibilidad de la prueba</label><select id="testActive"><option value="active">Activa: disponible para solicitudes</option><option value="inactive">Inactiva: no aparece en nuevas solicitudes</option></select></div></div><div class="form-actions"><button class="btn primary" onclick="saveTest()">Guardar prueba</button><button class="btn" onclick="resetTestForm()">Limpiar formulario</button></div></section><section class="panel form-panel"><div class="panel-head" style="padding:0 0 12px;border:0"><h2>Tu catálogo</h2><span id="settingsCatalogCount" class="badge">0</span></div><div id="settingsCatalogList" class="list-stack"><div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div></div></section></div>
  <details class="fr2-catalog-archive" id="catalogArchivedPanel" hidden><summary><span>Pruebas inactivas</span><span id="catalogArchivedCount" class="badge">0</span></summary><div id="catalogArchivedList" class="fr2-catalog-archive-list"></div></details>
 </section>
 <section class="settings-section" id="settings-templates" hidden><div class="panel form-panel"><h2>Plantillas de Atención individual</h2><p class="section-description">Define los campos visibles y obligatorios, las pruebas permitidas y los documentos requeridos para cada servicio. Estas plantillas solo afectan a los expedientes particulares.</p><div class="fields"><div class="field"><label for="attentionTemplateSelect">Tipo de atención</label><select id="attentionTemplateSelect" onchange="loadAttentionTemplateEditor()"></select></div><div class="field"><label for="attentionTemplateTests">Pruebas permitidas (separadas por coma)</label><input id="attentionTemplateTests" placeholder="Dejar vacío para usar las pruebas sugeridas"></div><div class="field full"><label for="attentionTemplateDocs">Documentos requeridos (separados por coma)</label><input id="attentionTemplateDocs" placeholder="Ej. Orden médica, consentimiento"></div></div><div class="divider"></div><div class="dashboard-grid"><div><h3>Campos visibles</h3><div id="attentionTemplateVisibleFields" class="template-check-grid"></div></div><div><h3>Campos obligatorios</h3><div id="attentionTemplateRequiredFields" class="template-check-grid"></div></div></div><div class="form-actions"><button class="btn primary" onclick="saveAttentionTemplate()">Guardar plantilla</button><button class="btn" onclick="resetAttentionTemplate()">Restablecer predeterminada</button></div></div></section>
@@ -1107,14 +1121,40 @@ function init(){
  renderAll();populateCompanyOptions();$('journeyCompany').value=state.journey.companyId||'';showSettings('company');setStyle(state.style);try{var lastView=sessionStorage.getItem('fleboReport.lastView');if(lastView&&document.getElementById('view-'+lastView))navigate(lastView)}catch(_){}
 }
 function formatDate(date){if(!date)return'Fecha sin definir';const d=new Date(date+'T12:00:00');return d.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}
+const CATALOG_VESSEL_SHAPES=Object.freeze({
+ tube:'Tubo',jar:'Frasco o envase',bottle:'Botella',cup:'Vaso recolector',swab:'Hisopo',
+ bag:'Bolsa',slide:'Portaobjetos',plate:'Placa',vial:'Vial o criovial',generic:'Otro recipiente'
+});
+function knownCatalogVesselShape(shape){return Object.prototype.hasOwnProperty.call(CATALOG_VESSEL_SHAPES,shape)}
+function detectCatalogVesselShape(value){
+ const name=normalizeCatalogSearch(value);
+ // «Para» normalmente introduce el contenido o el uso, no la silueta del objeto.
+ const head=name.split(/\b(?:para|con|de transporte de)\b/)[0];
+ const family=head.match(/\b(microtubos?|tubos?|vacutainer|microtainer|capilar(?:es)?|frascos?|frasquitos?|envases?|botes?|tarros?|contenedor(?:es)?|recipientes?|potes?|botellas?|vasos?|copas?|hisopos?|escobillones?|escobillon|bolsas?|portaobjetos|laminas?|placas?|petri|viales?|vial|crioviales?|criovial|ampollas?)\b/)?.[0]||'';
+ if(/^(recipiente|envase|contenedor)/.test(family)){
+  // Un descriptor específico («recipiente tipo bolsa») es más útil que el nombre genérico.
+  const withoutGeneric=head.replace(/\b(?:recipientes?|envases?|contenedor(?:es)?)\b/g,'');
+  if(normalizeCatalogSearch(withoutGeneric)!==name){
+   const specific=detectCatalogVesselShape(withoutGeneric);
+   if(specific)return specific;
+  }
+ }
+ if(/^(microtubo|tubo|vacutainer|microtainer|capilar)/.test(family))return 'tube';
+ if(/^botella/.test(family))return 'bottle';
+ if(/^(frasco|envase|bote|tarro|contenedor|recipiente|pote)/.test(family))return 'jar';
+ if(/^(vaso|copa)/.test(family))return 'cup';
+ if(/^(hisopo|escobillon)/.test(family))return 'swab';
+ if(/^bolsa/.test(family))return 'bag';
+ if(/^(portaobjetos|lamina)/.test(family))return 'slide';
+ if(/^(placa|petri)/.test(family))return 'plate';
+ if(/^(vial|criovial|ampolla)/.test(family))return 'vial';
+ return '';
+}
 function specimenVesselShape(test){
- const vessel=normalizeCatalogSearch(test&&test.vessel||'');
- if(!vessel)return '';
- // La descripción explícita del recipiente prevalece sobre una forma heredada de importación.
- if(/\b(tubo|vacutainer|microtainer|capilar|tubos)\b/.test(vessel))return 'tube';
- if(/\b(envase|recipiente|frasco|bote|tarro|vaso|contenedor|copa|pote|frasquitos)\b/.test(vessel))return 'jar';
- if(test.shape==='tube'||test.shape==='jar')return test.shape;
- return 'generic';
+ if(!normalizeCatalogSearch(test?.vessel))return '';
+ if(test.vesselShapeManual===true&&knownCatalogVesselShape(test.shape))return test.shape;
+ // Corregir formas heredadas solo para la presentación; no cambiar las fichas guardadas.
+ return detectCatalogVesselShape(test.vessel)||(knownCatalogVesselShape(test.shape)?test.shape:'generic');
 }
 function specimenVesselColor(test){
  // Un color sin nombre confirmado puede ser solo el valor predeterminado del formulario.
@@ -1139,16 +1179,89 @@ function vesselSvg(test){
  if(shape==='tube'){
   return '<svg viewBox="0 0 64 80" role="img" aria-label="Tubo registrado'+(specified?' con tapa del color documentado':' con color de tapa pendiente')+'"><rect x="19" y="7" width="26" height="10" rx="3" fill="'+tone+'"/><path d="M22 16h20v48a10 10 0 0 1-20 0z" fill="#edf5f6" stroke="#829ba4" stroke-width="3"/><path d="M23 48h18v15a9 9 0 0 1-18 0z" fill="#c7e6e9" opacity=".82"/><path d="M27 27h10M27 34h10" stroke="#91b0b8" stroke-width="2" stroke-linecap="round"/></svg>';
  }
- // Hay recipiente textual, pero no información suficiente para afirmar tubo o frasco.
- return '<svg viewBox="0 0 64 80" role="img" aria-label="Recipiente registrado; forma por confirmar"><rect x="15" y="17" width="34" height="52" rx="7" fill="#edf5f6" stroke="#829ba4" stroke-width="3"/><rect x="13" y="10" width="38" height="10" rx="4" fill="#c2d2d6"/><path d="M23 38h18M23 45h18" stroke="#829ba4" stroke-width="3" stroke-linecap="round"/></svg>';
+ const silhouettes={
+  bottle:'<path d="M25 15h14v13l9 10v29q0 5-5 5H21q-5 0-5-5V38l9-10z"/><path d="M23 44h18v14H23z" fill="#c7e6e9"/><rect x="23" y="8" width="18" height="10" rx="2" fill="'+tone+'"/>',
+  cup:'<path d="M11 28h42l-6 38q-1 5-6 5H23q-5 0-6-5z"/><rect x="8" y="19" width="48" height="10" rx="3" fill="'+tone+'"/><path d="M34 40h12m-9 9h8m-12 9h10" fill="none"/>',
+  swab:'<path d="M42 17 18 67" fill="none" stroke-width="5" stroke-linecap="round"/><ellipse cx="45" cy="16" rx="7" ry="13" transform="rotate(25 45 16)" fill="#c7e6e9"/>',
+  bag:'<path d="M23 9h18l3 14 9 12v32q0 5-5 5H16q-5 0-5-5V35l9-12z"/><path d="M12 38h40M24 51h16m-16 7h11" fill="none"/><rect x="27" y="13" width="10" height="6" rx="3" fill="'+tone+'"/>',
+  slide:'<g transform="rotate(-26 32 40)"><rect x="18" y="9" width="28" height="62" rx="3"/><path d="M18 24h28"/><circle cx="32" cy="48" r="7" fill="#c7e6e9"/></g>',
+  plate:'<path d="M7 36v11c0 19 50 19 50 0V36"/><ellipse cx="32" cy="36" rx="25" ry="13"/><ellipse cx="32" cy="36" rx="18" ry="8" fill="#c7e6e9"/>',
+  vial:'<path d="M24 20h16v9l5 8v27l-5 8H24l-5-8V37l5-8z"/><rect x="21" y="10" width="22" height="12" rx="2" fill="'+tone+'"/><path d="M24 42h16v15H24z" fill="#c7e6e9"/>'
+ };
+ if(Object.prototype.hasOwnProperty.call(silhouettes,shape)){
+  return '<svg viewBox="0 0 64 80" role="img" aria-label="Forma registrada: '+CATALOG_VESSEL_SHAPES[shape]+'"><g fill="#edf5f6" stroke="#8199a3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+silhouettes[shape]+'</g></svg>';
+ }
+ // Hay recipiente textual, pero no información suficiente para identificar la forma.
+ return '<svg viewBox="0 0 64 80" role="img" aria-label="'+(test.vesselShapeManual===true?'Otro recipiente registrado':'Recipiente registrado; forma por confirmar')+'"><rect x="15" y="17" width="34" height="52" rx="7" fill="#edf5f6" stroke="#829ba4" stroke-width="3"/><rect x="13" y="10" width="38" height="10" rx="4" fill="#c2d2d6"/><path d="M23 38h18M23 45h18" stroke="#829ba4" stroke-width="3" stroke-linecap="round"/></svg>';
 }
 function updateCompanyPreview(){prepareExportLogo();const logo=$('reportLogo');logo.src=state.company.logo||'';logo.hidden=!state.company.logo;$('reportCompany').textContent=state.company.name||'';const client=(state.companies.find(function(c){return c.id===state.journey.companyId})||{}).name;$('reportContact').textContent=[state.company.contact,client].filter(Boolean).join(' · ');$('reportWatermark').innerHTML=state.company.logo?'<img src="'+state.company.logo+'" alt="">':''}
 function saveCompany(){state.company.name=$('companyName').value.trim();state.company.contact=$('companyContact').value.trim();save();updateCompanyPreview();toast('Configuración del laboratorio guardada.')}
 function readLogo(){const file=$('companyLogo').files[0];if(!file)return;if(file.size>6*1024*1024){toast('Elige una imagen de menos de 6 MB.');this.value='';return}const reader=new FileReader();reader.onload=function(){const img=new Image();img.onload=function(){const max=1100,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);state.company.logo=canvas.toDataURL('image/jpeg',.84);$('logoStatus').textContent='Logotipo cargado y listo para los reportes.';save();updateCompanyPreview();toast('Logotipo guardado.')};img.onerror=function(){toast('No se pudo abrir esa imagen.')};img.src=reader.result};reader.readAsDataURL(file)}
 function removeLogo(){state.company.logo='';$('companyLogo').value='';$('logoStatus').textContent='Aún no hay logotipo cargado.';save();updateCompanyPreview();toast('Logotipo quitado.')}
 function colorFromName(name){const map={Rojo:'#cf4352',Azul:'#3986cf',Celeste:'#58afd0',Morado:'#8258bf',Verde:'#24946a',Amarillo:'#d5a52d',Gris:'#81909a',Negro:'#30383d'};return map[name]||''}
-function resetTestForm(){['catalogEditId','testName','testSample','testVessel','testVolume','testFasting','testConditions','testMethod','testInstructions'].forEach(function(id){$(id).value=''});$('testColorName').value='';$('testColor').value='#94a3b8';$('testShape').value='';$('testActive').value='active';$('catalogFormTitle').textContent='Agregar prueba al catálogo'}
-function startNewCatalogTest(){resetTestForm();navigate('settings','catalog');window.scrollTo({top:0,behavior:'smooth'})}
+function catalogVesselChoices(tests){
+ const choices=new Map();
+ for(const test of tests){
+  const name=String(test?.vessel||'').trim(),key=normalizeCatalogSearch(name);
+  if(!key)continue;
+  const shape=specimenVesselShape(test),id=key+'|'+shape,prior=choices.get(id);
+  if(!prior||(test.vesselShapeManual&&!prior.manual))choices.set(id,{id,name,shape,manual:test.vesselShapeManual===true});
+ }
+ return [...choices.values()].sort((a,b)=>a.name.localeCompare(b.name,'es')||a.shape.localeCompare(b.shape));
+}
+function refreshCatalogVesselOptions(){
+ const select=$('testVesselExisting'),current=select.value;
+ select.replaceChildren(new Option('Elegir recipiente existente…',''));
+ for(const vessel of catalogVesselChoices(state.catalog)){
+  const label=vessel.shape==='generic'&&!vessel.manual?'Forma por confirmar':CATALOG_VESSEL_SHAPES[vessel.shape];
+  const option=new Option(vessel.name+' · '+label,vessel.id);
+  option.dataset.name=vessel.name;option.dataset.shape=vessel.shape;option.dataset.manual=String(vessel.manual);
+  select.add(option);
+ }
+ select.value=[...select.options].some(option=>option.value===current)?current:'';
+}
+function showCatalogVesselFields(open){
+ $('catalogVesselFields').hidden=!open;
+ $('catalogVesselNew').setAttribute('aria-expanded',String(open));
+}
+function newCatalogVessel(){
+ $('testVesselExisting').value='';
+ showCatalogVesselFields(true);
+ $('testVessel').focus();
+}
+function useCatalogVessel(){
+ const option=$('testVesselExisting').selectedOptions[0];
+ if(!option?.value)return;
+ const changed=normalizeCatalogSearch($('testVessel').value)!==normalizeCatalogSearch(option.dataset.name)
+  ||specimenVesselShape({vessel:$('testVessel').value,shape:$('testShape').value,vesselShapeManual:!!$('testShape').value})!==option.dataset.shape;
+ $('testVessel').value=option.dataset.name;
+ $('testShape').value=option.dataset.manual==='true'||(option.dataset.shape!=='generic'&&!detectCatalogVesselShape(option.dataset.name))?option.dataset.shape:'';
+ // Reutilizar forma y nombre, nunca trasladar un color desde otra prueba.
+ if(changed){$('testColorName').value='';$('testColor').value='#94a3b8';}
+ updateCatalogVesselPreview();
+}
+function changeCatalogVesselName(){
+ const field=$('testVessel'),previous=normalizeCatalogSearch(field.dataset.previewName);
+ if(previous&&previous!==normalizeCatalogSearch(field.value)){
+  $('testColorName').value='';$('testColor').value='#94a3b8';$('testShape').value='';
+ }
+ $('testVesselExisting').value='';
+ updateCatalogVesselPreview();
+}
+function updateCatalogVesselPreview(){
+ const field=$('testVessel'),name=field.value.trim(),manual=$('testShape').value;
+ field.dataset.previewName=name;
+ if(name)showCatalogVesselFields(true);
+ const vessel={vessel:name,shape:manual,vesselShapeManual:!!manual,colorName:$('testColorName').value,
+  color:$('testColor').value};
+ const shape=specimenVesselShape(vessel);
+ $('catalogVesselIcon').innerHTML=vesselSvg(vessel);
+ $('catalogVesselHint').textContent=!name?'Escribe un nombre para ver la silueta.'
+  :shape==='generic'&&!manual?'No reconocí la forma. Puedes elegir una silueta.'
+  :(manual?'Silueta elegida: ':'Silueta detectada: ')+CATALOG_VESSEL_SHAPES[shape];
+}
+function resetTestForm(){['catalogEditId','testName','testSample','testVessel','testVolume','testFasting','testConditions','testMethod','testInstructions'].forEach(function(id){$(id).value=''});$('testColorName').value='';$('testColor').value='#94a3b8';$('testShape').value='';$('testActive').value='active';$('catalogFormTitle').textContent='Agregar prueba al catálogo';$('testVesselExisting').value='';refreshCatalogVesselOptions();showCatalogVesselFields(false);updateCatalogVesselPreview()}
+function startNewCatalogTest(){resetTestForm();navigate('settings','catalog');$('testName').focus({preventScroll:true});window.scrollTo({top:0,behavior:'smooth'})}
 async function confirmCatalogCloudSync(message){
  try{
   const confirmed=!!(window.FleboCloudSync&&typeof window.FleboCloudSync.syncNow==='function'
@@ -1178,12 +1291,12 @@ async function saveTest(){
  const duplicate=state.catalog.find(function(t){return t.id!==id&&t.active!==false&&norm(t.name)===norm(name)&&norm(t.sample)===norm(sample)&&norm(t.vessel)===norm(vessel)});
  if(duplicate){toast('Ya existe una prueba activa con el mismo nombre, muestra y recipiente. Revisa el registro existente antes de crear otra.');$('testName').focus();return}
  const now=new Date().toISOString(),index=state.catalog.findIndex(function(t){return t.id===id}),previous=index>=0?Object.assign({},state.catalog[index]):null;
- const item={id,name,code:previous&&previous.code||'',sample,vessel,color:colorFromName($('testColorName').value)||$('testColor').value,volume:$('testVolume').value.trim(),method:$('testMethod').value.trim(),instructions:$('testInstructions').value.trim(),colorName:$('testColorName').value.trim()||'',fasting:$('testFasting').value.trim(),conditions:$('testConditions').value.trim(),validated:previous?.validated===true,shape:$('testShape').value,autoConfigSource:previous?.autoConfigSource||'',autoConfigUrl:previous?.autoConfigUrl||'',validatedAt:previous?.validatedAt||'',createdAt:previous&&previous.createdAt||now,updatedAt:now,active:$('testActive').value==='active'};
+ const item={id,name,code:previous&&previous.code||'',sample,vessel,color:colorFromName($('testColorName').value)||$('testColor').value,volume:$('testVolume').value.trim(),method:$('testMethod').value.trim(),instructions:$('testInstructions').value.trim(),colorName:$('testColorName').value.trim()||'',fasting:$('testFasting').value.trim(),conditions:$('testConditions').value.trim(),validated:previous?.validated===true,shape:vessel?($('testShape').value||detectCatalogVesselShape(vessel)):'',vesselShapeManual:!!(vessel&&$('testShape').value),autoConfigSource:previous?.autoConfigSource||'',autoConfigUrl:previous?.autoConfigUrl||'',validatedAt:previous?.validatedAt||'',createdAt:previous&&previous.createdAt||now,updatedAt:now,active:$('testActive').value==='active'};
  if(index>=0)state.catalog[index]=item;else state.catalog.push(item);
  if(!save()){if(previous)state.catalog[index]=previous;else state.catalog=state.catalog.filter(function(t){return t.id!==id});return}
  resetTestForm();window.FleboAutoConfig?.closeEditor?.();renderAll();toast('Prueba guardada. Verificando sincronización…');await confirmCatalogCloudSync('Prueba "'+name+'".');
 }
-function editTest(id){const t=state.catalog.find(function(x){return x.id===id});if(!t)return;$('catalogEditId').value=t.id;$('testName').value=t.name;$('testSample').value=t.sample||'';$('testVessel').value=t.vessel||'';$('testColor').value=t.color||'#94a3b8';$('testColorName').value=t.colorName||'';$('testShape').value=t.shape||'';$('testVolume').value=t.volume||'';$('testFasting').value=t.fasting||'';$('testConditions').value=t.conditions||'';$('testMethod').value=t.method||'';$('testInstructions').value=t.instructions||'';$('testActive').value=t.active===false?'inactive':'active';$('catalogFormTitle').textContent='Editar prueba';window.FleboAutoConfig?.applyToForm?.();window.FleboAutoConfig?.updateForm?.();navigate('settings','catalog');window.scrollTo({top:0,behavior:'smooth'})}
+function editTest(id){const t=state.catalog.find(function(x){return x.id===id});if(!t)return;$('catalogEditId').value=t.id;$('testName').value=t.name;$('testSample').value=t.sample||'';$('testVessel').value=t.vessel||'';$('testColor').value=t.color||'#94a3b8';$('testColorName').value=t.colorName||'';$('testShape').value=t.vesselShapeManual&&knownCatalogVesselShape(t.shape)?t.shape:(!detectCatalogVesselShape(t.vessel)&&knownCatalogVesselShape(t.shape)?t.shape:'');$('testVolume').value=t.volume||'';$('testFasting').value=t.fasting||'';$('testConditions').value=t.conditions||'';$('testMethod').value=t.method||'';$('testInstructions').value=t.instructions||'';$('testActive').value=t.active===false?'inactive':'active';$('catalogFormTitle').textContent='Editar prueba';$('testVesselExisting').value='';refreshCatalogVesselOptions();showCatalogVesselFields(!!t.vessel);updateCatalogVesselPreview();window.FleboAutoConfig?.applyToForm?.();window.FleboAutoConfig?.updateForm?.();navigate('settings','catalog');window.scrollTo({top:0,behavior:'smooth'})}
 async function deleteTest(id){
  const index=state.catalog.findIndex(function(x){return x.id===id}),t=state.catalog[index];if(!t||t.active===false||!confirm('La prueba "'+t.name+'" se archivará y dejará de aparecer en nuevas solicitudes. Los reportes anteriores se conservarán. ¿Continuar?'))return;
  const previous=Object.assign({},t);state.catalog[index]=Object.assign({},t,{active:false,updatedAt:new Date().toISOString()});
@@ -1277,6 +1390,10 @@ function showCatalogDetails(id){
  }
  $('catalogDetailsTitle').textContent=test.name||'Detalle de prueba';
  const content=$('catalogDetailsBody');content.replaceChildren();
+ if(test.vessel){
+  const symbol=document.createElement('span');symbol.className='catalog-icon catalog-vessel-detail-icon';
+  symbol.innerHTML=vesselSvg(test);content.append(symbol);
+ }
  const rows=[
   ['Estado','Activa'],['Tipo de muestra',test.sample||'Sin definir'],
   ['Recipiente',test.vessel||'Sin definir'],
@@ -1333,6 +1450,7 @@ function renderCatalog(){
   more.addEventListener('click',showMoreCatalog);list.append(more);
  }
  }
+ if(settings&&detailsChanged){refreshCatalogVesselOptions();}
  if(settings&&detailsChanged)settings.innerHTML=all.length?all.slice().sort(function(a,b){return(a.active===false)-(b.active===false)||String(a.name||'').localeCompare(String(b.name||''),'es')}).map(function(t){return '<div class="list-row'+(t.active===false?' fr2-archived-row':'')+'"><span><strong>'+esc(t.name)+'</strong><small>'+esc(t.sample||'Muestra pendiente')+' · '+esc(t.vessel||'Recipiente pendiente')+(t.fasting?' · Ayuno: '+esc(t.fasting):'')+' · '+(t.active===false?'Inactiva':'Activa')+'</small></span><span class="list-actions"><button class="btn" type="button" onclick="editTest(\''+esc(t.id)+'\')">Editar</button>'+(t.active===false?'<button class="btn primary" type="button" onclick="restoreTest(\''+esc(t.id)+'\')">Activar</button>':'<button class="btn danger" type="button" onclick="deleteTest(\''+esc(t.id)+'\')">Desactivar</button>')+'</span></div>'}).join(''):'<div class="empty-state">El catálogo está vacío. Añade tu primera prueba.</div>';
  if(archivePanel){archivePanel.hidden=archived.length===0;if($('catalogArchivedCount'))$('catalogArchivedCount').textContent=archived.length;if(archiveList&&detailsChanged)archiveList.innerHTML=archived.map(function(t){return '<article class="fr2-catalog-archive-item"><div><strong>'+esc(t.name)+'</strong><small>'+esc(t.sample||'Muestra pendiente')+' · '+esc(t.vessel||'Recipiente pendiente')+'</small></div><span class="list-actions"><button class="btn" type="button" onclick="editTest(\''+esc(t.id)+'\')">Editar</button><button class="btn primary" type="button" onclick="restoreTest(\''+esc(t.id)+'\')">Activar</button></span></article>'}).join('')}
  const quick=$('quickTest');if(quick&&detailsChanged)quick.innerHTML='<option value="">Seleccionar prueba…</option>'+active.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'}).join('');
@@ -4004,8 +4122,8 @@ button:not(.quick-card):not(.mobile-bottom button):not(.nav-list button):not(.op
 <script defer src="./catalog-import-core.js?v=20261115-import1"></script>
 <script defer src="./catalog-import-ui.js?v=20261115-import1-20261206"></script>
 <!-- Sugerencias de configuración clínica: coincidencias exactas y revisión humana. -->
-<link rel="stylesheet" href="./catalog-auto-config.css?v=20261119-autoconfig-modal2" media="screen">
-<script defer src="./catalog-auto-config.js?v=20261119-autoconfig-modal2"></script>
+<link rel="stylesheet" href="./catalog-auto-config.css?v=20261207-recipientes" media="screen">
+<script defer src="./catalog-auto-config.js?v=20261207-recipientes"></script>
 <!-- Orden médica PDF al crear un domicilio: reconocimiento local y almacenamiento privado. -->
 <link rel="stylesheet" href="./home-visit-order-pdf.css?v=20261116-full1" media="screen">
 <!-- Recuperación de Historial: lectura directa de nube y consulta de archivados solo administrador. -->

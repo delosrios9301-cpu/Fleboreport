@@ -219,12 +219,17 @@
   if(!authorized())return;
   const name=$('testName')?.value||'',current=currentFormRecord(),suggestion=core.suggest(name);
   if(!suggestion)return;
-  const changes=core.missingFields(current||{},suggestion),legacy=core.isLegacyPlaceholder(current);
+  const draft=Object.assign({},current||{},{sample:$('testSample')?.value||'',vessel:$('testVessel')?.value||''});
+  const changes=core.missingFields(draft,suggestion),legacy=core.isLegacyPlaceholder(draft);
+  const chosenShape=$('testShape')?.value;
+  const shapeConflict=!!chosenShape&&!!suggestion?.fields?.shape&&chosenShape!==suggestion.fields.shape&&!legacy;
   let applied=0;
   for(const [key,id] of Object.entries(formFields)){
    if(!Object.prototype.hasOwnProperty.call(changes,key))continue;
    const input=$(id);
    if(!input)continue;
+   if(key==='shape'&&!legacy)continue;
+   if(shapeConflict&&['vessel','color','colorName','volume','conditions','instructions'].includes(key))continue;
    // Solo sustituir el valor ficticio exacto; respetar cualquier corrección manual.
    const inherited=legacy&&((key==='colorName'&&input.value==='Verde')
     ||(key==='color'&&String(input.value).toLowerCase()==='#237c49')
@@ -233,6 +238,7 @@
    if(input.tagName==='SELECT'&&![...input.options].some(option=>option.value===changes[key]))continue;
    input.value=changes[key];applied++;
   }
+  if(applied)window.updateCatalogVesselPreview?.();
   const msg=$('catalogAutoMessage');
   if(msg)msg.textContent=applied+' campo(s) completado(s) con datos identificados. Los campos sin fuente suficiente permanecen vacíos. Guarda la prueba si modificaste su ficha.';
   const audit=window.auditAdd;

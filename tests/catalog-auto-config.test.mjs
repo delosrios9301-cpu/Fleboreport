@@ -71,8 +71,8 @@ test('Interfaz segura, revisión de administrador y recurso PWA',()=>{
  assert.match(auto,/Configuración automática/);
  assert.match(auto,/auditAdd/);
  assert.doesNotMatch(auto,/\.upsert\(|\.delete\(|\.insert\(|\.from\('services'\)/);
- assert.ok(html.includes('./catalog-auto-config.js?v=20261119-autoconfig-modal2'));
- assert.ok(html.includes('./catalog-auto-config.css?v=20261119-autoconfig-modal2'));
+ assert.ok(html.includes('./catalog-auto-config.js?v=20261207-recipientes'));
+ assert.ok(html.includes('./catalog-auto-config.css?v=20261207-recipientes'));
  assert.ok(sw.includes("'./catalog-auto-config.js'"));
  assert.ok(sw.includes("'./catalog-auto-config.css'"));
  assert.match(css,/@media\(max-width:760px\)/);
@@ -224,7 +224,7 @@ test('Todas las pruebas pendientes pueden filtrarse por nivel y buscarse para re
 test('Importación sin datos no atribuye tubo verde ni otro color clínico',()=>{
  assert.match(importer,/color:'#94A3B8',colorName:item\.colorName\|\|'',shape:/);
  assert.doesNotMatch(importer,/colorName:'Verde',shape:'tube'/);
- assert.match(html,/<option value="">Sin definir<\/option><option value="tube">Tubo/);
+ assert.match(html,/<option value="">Detectar por el nombre<\/option><option value="tube">Tubo/);
  assert.match(dom,/shape:item\.shape\|\|f\.shape\|\|''/);
  assert.match(dom,/shape:f\.vessel\?f\.shape\|\|''/);
  assert.match(dom,/colorName:f\.vessel\?f\.colorName\|\|''/);
@@ -286,7 +286,7 @@ test('Solo activas e inactivas; volúmenes documentados y sin aprobación manual
 test('Un recipiente registrado conserva su icono aun sin color, sin mostrar interrogación ni colores ficticios',()=>{
  const normalizeLine=html.match(/function normalizeCatalogSearch\(text\)\{[^\n]+\}/)?.[0];
  assert.ok(normalizeLine,'Normalizador del catálogo disponible');
- const start=html.indexOf('function specimenVesselShape(test){');
+ const start=html.indexOf('const CATALOG_VESSEL_SHAPES=');
  const end=html.indexOf('function updateCompanyPreview(){',start);
  assert.ok(start>0&&end>start,'La representación del recipiente está disponible');
  const source=normalizeLine+'\n'+html.slice(start,end)+';({specimenVesselShape,specimenVesselColor,vesselSvg})';
