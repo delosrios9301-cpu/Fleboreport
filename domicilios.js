@@ -145,7 +145,7 @@ function dbVisit(row){
  // formatToParts evita fechas dependientes del navegador (p. ej. 11/15/2026 en lugar de 2026-11-15).
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Panama',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
  const scheduledDay=parts.year+'-'+parts.month+'-'+parts.day,scheduledHour=parts.hour+':'+parts.minute;
- return{id:row.id,archivedAt:row.archived_at||null,patientId:row.patient_id||null,latitude:row.latitude,longitude:row.longitude,priority:row.priority||'normal',createdById:row.created_by||null,createdAtDb:row.created_at||null,completedAt:row.completed_at||null,patientName:meta.patientName||'Paciente',document:meta.document||'',phone:row.patient_phone||'',address:row.address,scheduledDate:scheduledDay,scheduledTime:scheduledHour,assignedTo:meta.assignedTo||professional.name||'',assignedPhone:meta.assignedPhone||'',status:(assignment.status==='accepted'&&row.status==='pending_acceptance'?'Aceptado':assignment.status==='rejected'&&row.status==='pending_acceptance'?'Rechazado':statusFromDb[row.status]||'Pendiente de asignación'),reason:row.cancellation_reason||'',tests,documents:(row.home_visit_documents||[]),additionalPatients:(row.home_visit_additional_patients||[]),events:(row.home_visit_events||[]).map(e=>({id:e.id,at:e.occurred_at,by:'Equipo',action:e.event_type,detail:e.description||''})).sort((a,b)=>new Date(b.at)-new Date(a.at)),createdAt:row.created_at,createdBy:'Equipo',assignmentId:assignment.id||null,assignmentStatus:assignment.status||null,assignedProfessionalId:assignment.professional_id||professional.id||null,assignedUserId:assignment.assigned_user_id||meta.assignedUserId||null,autoAssigned:assignment.response_note==='assigned_schedule_future'};
+ return{id:row.id,archivedAt:row.archived_at||null,patientId:row.patient_id||null,latitude:row.latitude,longitude:row.longitude,priority:row.priority||'normal',createdById:row.created_by||null,createdAtDb:row.created_at||null,cloudUpdatedAt:row.updated_at||null,cloudStatus:row.status||null,completedAt:row.completed_at||null,patientName:meta.patientName||'Paciente',document:meta.document||'',phone:row.patient_phone||'',address:row.address,scheduledDate:scheduledDay,scheduledTime:scheduledHour,assignedTo:meta.assignedTo||professional.name||'',assignedPhone:meta.assignedPhone||'',status:(assignment.status==='accepted'&&row.status==='pending_acceptance'?'Aceptado':assignment.status==='rejected'&&row.status==='pending_acceptance'?'Rechazado':statusFromDb[row.status]||'Pendiente de asignación'),reason:row.cancellation_reason||'',tests,documents:(row.home_visit_documents||[]),additionalPatients:(row.home_visit_additional_patients||[]),events:(row.home_visit_events||[]).map(e=>({id:e.id,at:e.occurred_at,by:'Equipo',action:e.event_type,detail:e.description||''})).sort((a,b)=>new Date(b.at)-new Date(a.at)),createdAt:row.created_at,createdBy:'Equipo',assignmentId:assignment.id||null,assignmentStatus:assignment.status||null,assignedProfessionalId:assignment.professional_id||professional.id||null,assignedUserId:assignment.assigned_user_id||meta.assignedUserId||null,autoAssigned:assignment.response_note==='assigned_schedule_future'};
 }
 async function ensureVisitAssignment(v){
  if(!v||!v.assignedTo||!['admin','clinician','reception'].includes(cloud.role))return;
@@ -423,6 +423,64 @@ async function ensureHomeVisitCursorFresh(){
  try{localStorage.removeItem(KEY)}catch(_){}
  return false;
 }
+// Vista inicial de solo lectura. Nunca modifica visitas, cursores ni permisos.
+let homeTodayPreviewRequest=null,homeTodayPreviewScope='',homeTodayPreviewRows=[],homeTodayPreviewDone=false;
+function verifiedHomeVisitActor(){
+ const auth=window.FleboAuth;
+ if(auth?.accessVerified!==true||!auth.user?.id||auth.membership?.active!==true||!auth.membership.workspace_id
+  ||typeof window.fleboCan!=='function'||!window.fleboCan('domicilios','view'))return null;
+ return {userId:auth.user.id,workspaceId:auth.membership.workspace_id,role:auth.membership.role};
+}
+function homeActorKey(a){return a?JSON.stringify([a.workspaceId,a.userId,a.role]):''}
+function homeTodayBounds(date){
+ const iso=canonicalHomeVisitDate(date),start=new Date(iso+'T00:00:00-05:00');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||!Number.isFinite(start.getTime()))return null;
+ return [start.toISOString(),new Date(start.getTime()+86400000).toISOString()];
+}
+function paintHomeTodayPreview(){
+ const startup=!document.body.classList.contains('flebo-cloud-ready');
+ const agenda=$('hvAgendaPanel');
+ const parent=startup?document.body:(activeTab==='agenda'&&$('view-domicilios')?.classList.contains('active')?agenda:null);
+ const actor=verifiedHomeVisitActor(),scope=homeActorKey(actor)+'|'+today();
+ let panel=$('hvTodayPriority');
+ if(!parent||!actor||!homeTodayPreviewRows.length||scope!==homeTodayPreviewScope||(!startup&&cloudDataVerified)){
+  panel?.remove();return;
+ }
+ if(!panel){panel=document.createElement('aside');panel.id='hvTodayPriority';panel.setAttribute('aria-label','Vista previa de domicilios de hoy');}
+ panel.classList.toggle('hv-today-startup',startup);
+ // Nombres solo para filas devueltas por la consulta autorizada. Nunca se guardan en otra copia.
+ const key=scope+'|'+(startup?'startup':'agenda');
+ if(panel.dataset.previewKey!==key){panel.dataset.previewKey=key;
+ panel.innerHTML='<h2>Domicilios de hoy</h2><p>Vista previa · La agenda completa se está actualizando.</p>'
+  +homeTodayPreviewRows.map(row=>'<div class="hv-today-preview-row"><strong>'+esc(row.time)+'</strong><span>'+esc(row.name)+'</span><small>'+esc(row.status)+'</small></div>').join('');}
+ if(panel.parentNode!==parent)parent.prepend(panel);
+}
+function refreshHomeTodayPreview(){
+ const actor=verifiedHomeVisitActor();
+ const bounds=homeTodayBounds(today()),scope=homeActorKey(actor)+'|'+today(),client=window.FleboAuth?.client;
+ if(!actor||!bounds||!client){homeTodayPreviewScope='';homeTodayPreviewRows=[];$('hvTodayPriority')?.remove();return}
+ if(homeTodayPreviewScope===scope&&(homeTodayPreviewRequest||homeTodayPreviewDone))return;
+ if(cloudDataVerified&&cloud.workspaceId===actor.workspaceId&&cloud.user?.id===actor.userId)return;
+ homeTodayPreviewScope=scope;homeTodayPreviewRows=[];homeTodayPreviewDone=false;
+ const started=performance.now();
+ const req=(async()=>{
+  const result=await client.from('home_visits').select('id,scheduled_at,status,notes')
+   .eq('workspace_id',actor.workspaceId).is('archived_at',null)
+   .in('status',['pending_assignment','pending_acceptance','accepted','en_route','at_home','samples_taken','rescheduled'])
+   .gte('scheduled_at',bounds[0]).lt('scheduled_at',bounds[1]).order('scheduled_at').order('id').limit(6);
+  if(result.error)throw result.error;
+  if(homeTodayPreviewScope!==scope||homeActorKey(verifiedHomeVisitActor())+'|'+today()!==scope)return;
+  const fmt=new Intl.DateTimeFormat('es-PA',{timeZone:'America/Panama',hour:'2-digit',minute:'2-digit'});
+  homeTodayPreviewRows=(result.data||[]).filter(r=>asUuid(r.id)&&Date.parse(r.scheduled_at)>=Date.parse(bounds[0])&&Date.parse(r.scheduled_at)<Date.parse(bounds[1])).map(row=>({
+   time:fmt.format(new Date(row.scheduled_at)),name:actor.role==='technician'&&['pending_assignment','pending_acceptance'].includes(row.status)?'Visita por confirmar':decodeMeta(row.notes).patientName||'Domicilio programado',status:homeVisitDisplayStatus(statusFromDb[row.status]||'Programado')
+  }));
+  homeTodayPreviewDone=true;
+  window.FleboEngine?.record('domicilios.first-today-preview',performance.now()-started,true);
+  paintHomeTodayPreview();
+ })().catch(error=>{if(homeTodayPreviewScope===scope)homeTodayPreviewScope='';console.warn('[Domicilios] Vista inicial no disponible; continúa la carga normal.',error?.message||error)});
+ homeTodayPreviewRequest=req;
+ void req.finally(()=>{if(homeTodayPreviewRequest===req)homeTodayPreviewRequest=null});
+}
 async function fetchHomeVisitRows(ids){
  const select='*,home_visit_tests(*),home_visit_events(*),home_visit_documents(*),home_visit_additional_patients(*),home_visit_assignments(*,professionals(id,name,user_id))';
  const rows=[];
@@ -466,7 +524,7 @@ async function loadCloudVisits(options={}){
  const currentInvitations=visits.filter(v=>v.assignmentStatus==='invited').map(v=>String(v.id)).sort().join('|');
  const nextInvitations=invitationRows.map(v=>String(v.id)).sort().join('|');
  if(!fullSnapshot&&!changes.length&&!requestedVisit&&(!previewRole||currentInvitations===nextInvitations)){
-  cloudDataVerified=true;saveHomeVisitCache();return false;
+  cloudDataVerified=true;paintHomeTodayPreview();saveHomeVisitCache();return false;
  }
  const changedIds=Array.from(new Set(changes.map(x=>String(x.record_id))));
  if(requestedVisit&&!changedIds.includes(requestedVisit))changedIds.push(requestedVisit);
@@ -509,7 +567,7 @@ async function loadCloudVisits(options={}){
   }
  }
  if(!visits.some(v=>v.id===selected))selected='';
- cloudDataVerified=true;
+ cloudDataVerified=true;paintHomeTodayPreview();
  if($('hvRows')){
   render();
   if(requestedVisit){setTimeout(()=>document.getElementById('hvDetail')?.scrollIntoView({behavior:'smooth',block:'start'}),120)}
@@ -586,6 +644,18 @@ async function persistVisit(v,options={}){
   if(!allowed.includes(remoteVisitStatus))throw new Error('El estado del domicilio cambió en la nube. Actualiza la agenda antes de continuar.');
  }
  const writeVisit=async()=>{
+ if(technician&&options.expectedFieldStatus){
+  const nextStatus=statusToDb[v.status],expected=v.cloudStatus||statusToDb[options.expectedFieldStatus];
+  const accepted=expected==='accepted'||(expected==='pending_acceptance'&&v.assignmentStatus==='accepted');
+  if(!((accepted&&nextStatus==='en_route')||(expected==='en_route'&&nextStatus==='at_home')))throw new Error('El cambio no coincide con el paso de campo esperado.');
+  let patch=c.from('home_visits').update({status:nextStatus}).eq('id',v.id).eq('workspace_id',w).eq('status',expected).is('archived_at',null);
+  if(v.cloudUpdatedAt)patch=patch.eq('updated_at',v.cloudUpdatedAt);
+  const changed=await patch.select('id,status,updated_at').maybeSingle();
+  if(changed.error)throw changed.error;
+  if(changed.data?.status!==nextStatus){const conflict=new Error('El domicilio cambió en otro dispositivo o ya no está asignado a tu cuenta. Actualiza la agenda antes de volver a intentar.');conflict.code='TALCSYS_VISIT_CONFLICT';throw conflict;}
+  v.cloudStatus=changed.data.status;v.cloudUpdatedAt=changed.data.updated_at||null;
+  return;
+ }
 const saved=(technicianResponse||staffReassignment)?{data:{id:v.id},error:null}:technician?await ((options.testsFirst||options.reopen)?c.from('home_visits').update({status:dbStatus,...(options.reopen?{completed_at:null}:dbStatus==='completed'?{completed_at:v.completedAt}: {})}).eq('id',v.id).eq('workspace_id',w).eq('status',remoteVisitStatus).select('id,status').maybeSingle():c.from('home_visits').update(row).eq('id',v.id).eq('workspace_id',w).select('id').maybeSingle()):await c.from('home_visits').upsert(row,{onConflict:'id'});
  if(saved.error)throw saved.error;
  if(technician&&!saved.data)throw new Error('No se pudo actualizar el domicilio. Verifica que siga asignado a tu cuenta y que tengas permiso para este paso.');
@@ -644,10 +714,10 @@ const saved=(technicianResponse||staffReassignment)?{data:{id:v.id},error:null}:
  if(v.status!=='Cancelado'&&v.assignedTo&&['admin','clinician','reception'].includes(cloud.role)&&(!v.assignmentId||staffReassignment))await ensureVisitAssignment(v);
 }
 async function save(v,options={}){
- save.lastError='';
+ save.lastError='';save.lastErrorCode='';
  if(!cloud.ready||!cloud.client){say('No se guardó: inicia sesión y conecta el laboratorio a Supabase.');return false}
  try{await persistVisit(v,options);const n=$('hvConnectionNotice');if(n)n.style.display='none';return true}
- catch(e){save.lastError=e.message||'Error desconocido';cloudNotice('Error al guardar en Supabase: '+(e.message||'Error desconocido')+'. El cambio no se confirmó.',true);say('No se pudo guardar el cambio: '+(e.message||'Error desconocido'));return false}
+ catch(e){save.lastError=e.message||'Error desconocido';save.lastErrorCode=e.code||'';cloudNotice('Error al guardar en Supabase: '+(e.message||'Error desconocido')+'. El cambio no se confirmó.',true);say('No se pudo guardar el cambio: '+(e.message||'Error desconocido'));return false}
 }
 let cloudRefreshTimer=null,cloudRefreshRunning=false,cloudRefreshAgain=false;
 function scheduleCloudVisitsRefresh(){
@@ -690,8 +760,8 @@ async function connectCloud(){
   await agendaLoad;
   const n=$('hvConnectionNotice');if(n&&cloudDataVerified)n.style.display='none';
   syncPushActivationUI();registerPushIfPermitted();
-  // Cargar catálogo sin impedir suscripción y ejecución de domicilios.
-  void loadServiceCatalog();
+  // La agenda y el historial no dependen del catálogo de pruebas.
+  if(activeTab==='create')void loadServiceCatalog();
   if(cloud.channel)c.removeChannel(cloud.channel);
   cloud.channel=c.channel('fleboreport-home-'+cloud.workspaceId)
    .on('postgres_changes',{event:'*',schema:'public',table:'home_visits',filter:'workspace_id=eq.'+cloud.workspaceId},()=>scheduleCloudVisitsRefresh())
@@ -939,6 +1009,7 @@ async function openSamplesReview(id,closedReason=null){
  v={...v,tests:(v.tests||[]).map(t=>({...t}))};
  if(!cloud.ready||!cloud.client){say('Conecta la agenda con Supabase antes de revisar las pruebas.');return}
  if(!Array.isArray(v.tests))v.tests=[];
+ const loadReviewCatalog=!remoteCatalog.length?loadServiceCatalog():null;
  try{
   const result=await cloud.client.from('home_visit_tests').select('*').eq('workspace_id',cloud.workspaceId).eq('home_visit_id',id);
   if(result.error)throw result.error;
@@ -1022,11 +1093,59 @@ async function openSamplesReview(id,closedReason=null){
  const search=overlay.querySelector('#hvCorrectionSearch');search.addEventListener('input',()=>renderCatalogResults(search.value));
  if(closedReason){overlay.querySelector('#hvReviewTitle').textContent='Corregir expediente finalizado';overlay.querySelector('.hv-review-header p').textContent='Corrige exclusivamente los resultados. Se conservará el cierre original y la auditoría.';overlay.querySelector('.hv-review-correction').hidden=true;overlay.querySelector('[data-save-corrections]').hidden=true;overlay.querySelector('[data-mark-all-taken]').hidden=true;}
  document.body.appendChild(overlay);renderCatalogResults('');refresh();
+ if(loadReviewCatalog)void loadReviewCatalog.then(()=>{if(overlay.isConnected)renderCatalogResults(search.value);});
+}
+// Borrador mínimo por cuenta: guarda solo UUID y paso solicitado; nunca datos
+// clínicos ni una copia de la ficha. No reenvía acciones automáticamente.
+const homeFieldDraftTTL=24*60*60*1000;
+function homeFieldDraftKey(actor,id){return 'talcsys.field-step.v1:'+homeActorKey(actor)+':'+id}
+function homeFieldDraft(actor,id){
+ if(!actor||!asUuid(id))return null;
+ try{
+  const key=homeFieldDraftKey(actor,id),d=JSON.parse(localStorage.getItem(key)||'null');
+  if(!d||!((d.from==='Aceptado'&&d.next==='En camino')||(d.from==='En camino'&&d.next==='En domicilio'))||!d.cloudUpdatedAt)return null;
+  if(!Number.isFinite(d.savedAt)||Date.now()-d.savedAt>homeFieldDraftTTL){localStorage.removeItem(key);return null;}
+  return d;
+ }catch(_){return null}
+}
+function saveHomeFieldDraft(actor,id,from,next,cloudUpdatedAt){
+ if(!actor||!asUuid(id)||!cloudUpdatedAt)return null;
+ try{
+  const old=homeFieldDraft(actor,id);
+  const eventId=old?.from===from&&old.next===next&&old.cloudUpdatedAt===cloudUpdatedAt&&asUuid(old.eventId)?old.eventId:makeId();
+  const draft={from,next,cloudUpdatedAt,eventId,savedAt:Date.now()};
+  localStorage.setItem(homeFieldDraftKey(actor,id),JSON.stringify(draft));return draft;
+ }catch(_){return null}
+}
+function clearHomeFieldDraft(actor,id){try{if(actor)localStorage.removeItem(homeFieldDraftKey(actor,id));}catch(_){}}
+async function retryHomeFieldDraft(id){
+ if(pendingVisitTransitions.has(id))return false;
+ const actor=verifiedHomeVisitActor(),draft=homeFieldDraft(actor,id);
+ if(!draft||!cloud.ready)return false;
+ const owner=homeActorKey(actor);
+ try{
+  const rows=await fetchHomeVisitRows([id]);
+  if(homeActorKey(verifiedHomeVisitActor())!==owner||pendingVisitTransitions.has(id))return false;
+  if(!rows.length){say('Ya no tienes acceso a este domicilio. No se reenvió el cambio.');return false;}
+  const fresh=dbVisit(rows[0]);
+  if(fresh.status===draft.next){
+   if(!asUuid(draft.eventId)){say('El estado aparece en el servidor, pero no se confirmó esta operación. No se reenvió.');return false;}
+   const audit=await cloud.client.from('home_visit_events').select('id').eq('workspace_id',actor.workspaceId).eq('home_visit_id',id).eq('id',draft.eventId).eq('actor_user_id',actor.userId).maybeSingle();
+   if(homeActorKey(verifiedHomeVisitActor())!==owner)return false;
+   if(audit.error||audit.data?.id!==draft.eventId){say('El estado aparece en el servidor, pero no se confirmó esta operación en el historial. No se reenvió.');return false;}
+   clearHomeFieldDraft(actor,id);scheduleCloudVisitsRefresh();render();say('El cambio y su historial ya están confirmados en el servidor.');return true;
+  }
+  if(fresh.status!==draft.from||fresh.cloudUpdatedAt!==draft.cloudUpdatedAt||!isMyAssignedDomicile(fresh)){say('El domicilio cambió en otro dispositivo. No se sobrescribió el registro.');scheduleCloudVisitsRefresh();return false;}
+  const at=visits.findIndex(v=>v.id===id);
+  if(at<0)return false;
+  visits[at]=fresh;
+  return await changeStatus(id,draft.next);
+ }catch(error){say('No se pudo verificar el domicilio. Se conservó el cambio en este teléfono.');return false;}
 }
 const pendingVisitTransitions=new Set();
 // La ficha informa al instante el siguiente paso sin afirmar que ya se
 // confirmó en Supabase. No reconstruye el modal ni pierde el scroll.
-function markVisitTransitionPending(id,next){
+function markVisitTransitionPending(id,next,durable=false){
  const elements=[];
  document.querySelectorAll('.hv-ref-visit').forEach(card=>{
   const trigger=card.querySelector('[data-hv-ref-details]');
@@ -1034,7 +1153,7 @@ function markVisitTransitionPending(id,next){
   const badge=card.querySelector('.hv-ref-state');
   if(!badge)return;
   elements.push([badge,badge.innerHTML,false]);
-  badge.textContent=homeVisitDisplayStatus(next)+' · Guardando…';
+  badge.textContent=homeVisitDisplayStatus(next)+(durable?' · Pendiente de sincronizar':' · Guardando…');
   badge.setAttribute('aria-live','polite');
  });
  document.querySelectorAll('body > .hv-detail-backdrop .hv-field-action,body > .hv-detail-backdrop .hv-track-action-list button').forEach(button=>{
@@ -1051,14 +1170,20 @@ function markVisitTransitionPending(id,next){
  };
 }
 async function changeStatus(id,next,confirmed=false,reviewTests=null){if(pendingVisitTransitions.has(id))return;if(next==='Muestras tomadas'&&!confirmed){openSamplesReview(id);return}if(!cloud.ready){say('Conecta la agenda con Supabase antes de actualizar estados.');return}let v=visits.find(x=>x.id===id);if(!v)return;const staff=['admin','clinician','reception'].includes(cloud.role)&&!isMyAssignedDomicile(v);if(staff&&next!=='Cancelado'){say('Agenda no acepta ni rechaza domicilios ni actualiza el progreso de campo. Esa respuesta corresponde al flebotomista asignado.');return}if(staff&&next==='Cancelado'&&!['Pendiente de asignación','Pendiente de aceptación','Aceptado','Reprogramado'].includes(v.status)){say('Este domicilio ya inició su ejecución o está cerrado y no puede cancelarse desde Agenda.');return}let flow={'Pendiente de asignación':['Cancelado'],'Pendiente de aceptación':['Aceptado','Rechazado','Cancelado'],'Aceptado':['En camino','Cancelado','Reprogramado'],'En camino':['En domicilio','Paciente ausente','Paciente rechazó la toma','No realizado'],'En domicilio':['Muestras tomadas','Paciente ausente','Paciente rechazó la toma','No realizado'],'Muestras tomadas':['Finalizado'],'Reprogramado':['Pendiente de aceptación','Cancelado'],'No realizado':['Reprogramado','Cancelado'],'Paciente ausente':['Reprogramado','Cancelado'],'Paciente rechazó la toma':['Reprogramado','Cancelado']};if(!(flow[v.status]||[]).includes(next)&&!(confirmed&&next==='Muestras tomadas'&&v.status===next)){say('Cambio de estado no permitido.');return}if(['Muestras tomadas','Finalizado'].includes(next)){const activeTests=(reviewTests||v.tests||[]).filter(t=>!String(t.notes||'').includes('[CORRECCION: RETIRADA]'));if(!activeTests.length||activeTests.some(t=>!['Pendiente','Tomada','No tomada'].includes(t.status))){say('Registra un estado válido para cada prueba activa antes de continuar.');return false}}if(['Rechazado','Cancelado','No realizado','Paciente ausente','Paciente rechazó la toma'].includes(next)){let reason=next==='Rechazado'?'El flebotomista no puede realizar el domicilio.':prompt(next==='Cancelado'&&['admin','clinician','reception'].includes(cloud.role)?'Indica por qué el paciente solicitó cancelar el domicilio:':'Indica el motivo u observación:');if(next!=='Rechazado'&&(!reason||!reason.trim()))return;v.reason=(reason||'').trim()}const actionMessage=$('hvFieldActionMessage');if(actionMessage){actionMessage.textContent='Guardando cambio a '+next+'…';actionMessage.style.color='';}
+ const fieldMove=(v.status==='Aceptado'&&next==='En camino')||(v.status==='En camino'&&next==='En domicilio');
+ const draftActor=fieldMove?verifiedHomeVisitActor():null;
+ const durable=fieldMove&&saveHomeFieldDraft(draftActor,id,v.status,next,v.cloudUpdatedAt);
+ if(actionMessage&&durable)actionMessage.textContent=homeVisitDisplayStatus(next)+' · Pendiente de sincronizar';
  pendingVisitTransitions.add(id);
- const restorePending=markVisitTransitionPending(id,next);
+ const restorePending=markVisitTransitionPending(id,next,durable);
  try{
  let prev=v.status,prevReason=v.reason,prevCompleted=v.completedAt,prevTests=v.tests;if(reviewTests&&next==='Muestras tomadas')v.tests=reviewTests.map(t=>({...t}));v.status=next;if(next==='Finalizado')v.completedAt=new Date().toISOString();log(v,'Estado actualizado',homeVisitDisplayStatus(prev)+' → '+homeVisitDisplayStatus(next)+(next==='Muestras tomadas'?' · Tomadas: '+v.tests.filter(t=>t.status==='Tomada').length+' · No tomadas: '+v.tests.filter(t=>t.status==='No tomada'&&!String(t.notes||'').includes('[CORRECCION: RETIRADA]')).length:'')+(reviewTests&&next==='Muestras tomadas'?' · '+reviewTests.map(t=>{const old=(prevTests||[]).find(x=>x.id===t.id);return old&&old.status!==t.status?(t.name||'Prueba')+': '+old.status+' a '+t.status:''}).filter(Boolean).join('; '):'')+(v.reason?' · '+v.reason:''));const startedAt=performance.now();
- const saved=await save(v,{skipTests:next!=='Muestras tomadas',testsFirst:['Muestras tomadas','Finalizado'].includes(next)});
+ if(durable?.eventId&&v.events[0])v.events[0].id=durable.eventId;
+ const saved=await save(v,{skipTests:next!=='Muestras tomadas',testsFirst:['Muestras tomadas','Finalizado'].includes(next),...(fieldMove?{expectedFieldStatus:prev}:{})});
+ if(saved&&durable)clearHomeFieldDraft(draftActor,id);
  window.FleboEngine?.record('domicilios.status-save',performance.now()-startedAt,saved);
  if(saved){if(next==='Muestras tomadas'){const current=visits.find(x=>x.id===id);if(current&&current!==v){current.status=next;current.tests=v.tests;current.events=v.events;}selected=id;detailOpen=true;const dialog=document.querySelector('body > .hv-detail-backdrop .hv-detail-dialog');if(dialog)delete dialog.dataset.hvTrackingSignature;}if(next==='Aceptado'||next==='Rechazado'){closeAssignmentOverlays();dismissedInvitationId=id;const current=visits.find(x=>x.id===id)||v;current.status=next;current.assignmentStatus=next==='Aceptado'?'accepted':'rejected';if(current!==v){v.status=current.status;v.assignmentStatus=current.assignmentStatus;}selected=id;}if(next==='Finalizado'){selected='';detailOpen=false;setTab('history')}else render()}else{v.status=prev;v.reason=prevReason;v.completedAt=prevCompleted;v.tests=prevTests;v.events.shift();render();
- const failed=$('hvFieldActionMessage');if(failed){failed.textContent='No se confirmó el cambio de estado. Revisa el mensaje de error de la agenda.';failed.style.color='#a33e47';}
+ const failed=$('hvFieldActionMessage');if(failed){failed.textContent=durable?(save.lastErrorCode==='TALCSYS_VISIT_CONFLICT'?'Conflicto: el domicilio cambió en el servidor. Se conservó el borrador, sin sobrescribir.':'Cambio conservado en este teléfono. Abre la ficha para reintentar la sincronización.'):'No se confirmó el cambio de estado. Revisa el mensaje de error de la agenda.';failed.style.color='#a33e47';}
  
  }
  return saved;
@@ -1658,6 +1783,8 @@ function hvReferenceVisitCard(v,technician){
  const pin=svg('<path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/>');
  const chat=svg('<path d="M4 4h16v12H9l-5 4V4Z"/><path d="M8 10h8"/>');
  const id=esc(v.id),key=status[1],touch=isTouchSwipeMode();
+ const unsent=isMyAssignedDomicile(v)?homeFieldDraft(verifiedHomeVisitActor(),v.id):null;
+ const draftLabel=unsent&&['En camino','En domicilio'].includes(unsent.next)?'<button class="btn hv-draft-retry" type="button" data-hv-retry-draft="'+id+'">'+esc(unsent.next)+' · Revisar cambio pendiente</button>':'';
  const card='<article class="hv-premium-visit hv-ref-visit" data-hv-reference-state="'+key+'">'
   +'<div class="hv-ref-top"><div class="hv-ref-avatar" aria-hidden="true">'+esc(initial)+'</div>'
   +'<div class="hv-ref-head"><strong>'+esc(name)+'</strong><span>'+esc(subtitle)+'</span><small>'+esc(dateLabel(v.scheduledDate))+'</small></div>'
@@ -1674,7 +1801,7 @@ function hvReferenceVisitCard(v,technician){
    +(canOpenVisitEditor(v)?'<button type="button" class="hv-ref-manage-edit" data-hv-open-editor="'+id+'">↻ Reabrir expediente</button>':'')
    +(canArchiveVisit(v)?'<button type="button" class="hv-ref-manage-archive" data-hv-archive="'+id+'">Eliminar</button>':'')
    +'</div>':'')
-  +'</article>';
+  +draftLabel+'</article>';
  if(!touch)return card;
  const canDate=canEditVisit(v),canOpen=canOpenVisitEditor(v),canDelete=canArchiveVisit(v);
  if(!canDate&&!canOpen&&!canDelete)return card;
@@ -1740,8 +1867,35 @@ function enhanceReferenceVisitLayout(){
   }
  });
 }
-function setTab(tab){if(!['agenda','history','calendar','create'].includes(tab))return;if(tab==='create'&&!['admin','clinician','reception'].includes(cloud.role))return;activeTab=tab;detailOpen=false;if(tab==='history')enhanceHistoryRecoveryPanel();render();if(tab==='history')void refreshHomeVisitHistory();if(tab==='create'&&!remoteCatalog.length&&typeof window.hvOrderEnsureCatalog==='function')void window.hvOrderEnsureCatalog().catch(error=>cloudNotice('No se pudo recuperar el catálogo para Nuevo domicilio: '+(error.message||'Error de conexión'),true));}
+function setTab(tab){if(!['agenda','history','calendar','create'].includes(tab))return;if(tab==='create'&&!['admin','clinician','reception'].includes(cloud.role))return;activeTab=tab;detailOpen=false;if(tab==='history')enhanceHistoryRecoveryPanel();render();if(tab==='history')void refreshHomeVisitHistory();if(tab==='create'&&!remoteCatalog.length&&typeof window.hvOrderEnsureCatalog==='function')void window.hvOrderEnsureCatalog().catch(error=>cloudNotice('No se pudo recuperar el catálogo para Nuevo domicilio: '+(error.message||'Error de conexión'),true));if(tab==='create'&&cloud.ready&&cloud.role==='admin')void loadServiceCatalog();}
 window.hvSetTab=setTab;
+const homeAgendaRowMarkup=new WeakMap();
+function patchHomeAgendaRows(host,items,rowHtml,verified){
+ if(!items.length){
+  const label=verified?'No hay domicilios activos para estos filtros.':'Comprobando domicilios en el servidor. La lista aún no está verificada y no significa que se hayan eliminado registros.';
+  if(host.firstElementChild?.classList.contains('hv-empty')&&host.firstElementChild.textContent===label)return;
+  const empty=document.createElement('div');empty.className='hv-empty';empty.textContent=label;host.replaceChildren(empty);return;
+ }
+ const ids=new Set(items.map(v=>String(v.id)));
+ const existing=new Map();
+ for(const node of Array.from(host.children)){
+  const id=node.dataset.hvAgendaId;
+  if(!ids.has(id)||existing.has(id))node.remove();
+  else existing.set(id,node);
+ }
+ let cursor=host.firstElementChild;
+ for(const visit of items){
+  const id=String(visit.id),markup=rowHtml(visit),old=existing.get(id);
+  let node=old;
+  if(!old||homeAgendaRowMarkup.get(old)!==markup){
+   const tpl=document.createElement('template');tpl.innerHTML=markup;node=tpl.content.firstElementChild;
+   node.dataset.hvAgendaId=id;homeAgendaRowMarkup.set(node,markup);
+   if(old){if(cursor===old)cursor=node;old.replaceWith(node);}
+  }
+  if(node!==cursor)host.insertBefore(node,cursor);
+  cursor=node.nextElementSibling;
+ }
+}
 function render(){
  window.dispatchEvent(new Event('flebo:home-history-changed'));
   const technician=cloud.role==='technician';
@@ -1765,9 +1919,10 @@ function render(){
   if(kpis)kpis.hidden=technician;
   if(agendaPanel){const heading=agendaPanel.querySelector('h2');if(heading)heading.textContent=technician?'Mis domicilios':'Agenda y seguimiento';}
   if(calendarPanel){const heading=calendarPanel.querySelector('h2');if(heading)heading.textContent=technician?'Mi calendario':'Calendario de domicilios';}
-  const q=($('hvSearch').value||'').toLowerCase(),date=$('hvFilterDate').value||'',st=$('hvFilterStatus').value||'';
+  const searchValue=$('hvSearch').value||'',date=$('hvFilterDate').value||'',st=$('hvFilterStatus').value||'';
   const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();
-  const matches=v=>(!q||normalizeSearch([v.patientName,v.document,v.id,v.address,v.assignedTo].join(' ')).includes(normalizeSearch(q)))&&(!date||v.scheduledDate===date)&&(!st||v.status===st);
+  const q=normalizeSearch(searchValue);
+  const matches=v=>(!q||normalizeSearch([v.patientName,v.document,v.id,v.address,v.assignedTo].join(' ')).includes(q))&&(!date||v.scheduledDate===date)&&(!st||v.status===st);
   const historyQuery=normalizeSearch($('hvHistorySearch')?.value||''),historyDate=$('hvHistoryDate')?.value||'';
   const historyMatches=v=>(!historyQuery||normalizeSearch([v.patientName,v.document,v.id,v.address,v.assignedTo].join(' ')).includes(historyQuery))&&(!historyDate||v.scheduledDate===historyDate);
   const historyStatuses=['Finalizado','Rechazado','Cancelado','No realizado','Paciente ausente','Paciente rechazó la toma'];
@@ -1790,11 +1945,12 @@ function render(){
   const createRef=$('hvRefNew');if(createRef)createRef.hidden=!manager||technician;
 
   if(kpis&&activeTab!=='create')kpis.innerHTML=[['Hoy',todayList.length,'calendar'],['Pendientes',visits.filter(v=>['Pendiente de asignación','Pendiente de aceptación'].includes(v.status)).length,'waiting'],['En proceso',visits.filter(v=>['Aceptado','En camino','En domicilio'].includes(v.status)).length,'working'],['Finalizados',visits.filter(v=>v.status==='Finalizado').length,'done']].map(x=>'<div class="hv-kpi hv-premium-kpi hv-premium-kpi-'+x[2]+'"><span class="hv-premium-kpi-label">'+esc(x[0])+'</span><span class="hv-premium-kpi-bottom"><b>'+x[1]+'</b><span class="hv-premium-kpi-symbol" aria-hidden="true">'+({calendar:'◷',waiting:'◉',working:'↗',done:'✓'}[x[2]])+'</span></span></div>').join('');
-  hvOpenedSwipe=null;hvSwipeGesture=null;
   const rowHtml=v=>hvReferenceVisitCard(v,technician);
   if(activeTab==='agenda'&&$('hvRows')){
-   $('hvRows').innerHTML=activeList.length?activeList.map(rowHtml).join(''):'<div class="hv-empty">'+(cloudDataVerified?'No hay domicilios activos para estos filtros.':'Comprobando domicilios en el servidor. La lista aún no está verificada y no significa que se hayan eliminado registros.')+'</div>';
+   patchHomeAgendaRows($('hvRows'),activeList,rowHtml,cloudDataVerified);
+   if(hvOpenedSwipe&&!hvOpenedSwipe.isConnected){hvOpenedSwipe=null;hvSwipeGesture=null;}
   }
+  paintHomeTodayPreview();
   const historyHost=$('hvHistoryRows');
   const historyRowHtml=v=>v.historySummaryOnly?'<article class="hv-archived-row"><div><strong>'+esc(v.patientName||'Paciente')+'</strong><small>'+esc(dateLabel(v.scheduledDate))+' · '+esc(v.status)+'</small></div><span class="hv-archived-mark">Detalles pendientes de conexión</span></article>':rowHtml(v);
   if(historyHost&&activeTab==='history')historyHost.innerHTML=historyList.length?historyList.map(historyRowHtml).join(''):
@@ -2230,7 +2386,14 @@ const portalAssignmentOverlay=()=>{
  }
 };
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='hvActivatePush')activatePush();if(e.target&&e.target.id==='hvTestPush')testPushInBackground()});
-window.addEventListener('flebo:auth-changed',()=>{connectCloud()});
+window.addEventListener('flebo:auth-changed',()=>{refreshHomeTodayPreview();connectCloud()});
+window.addEventListener('flebo:cloud-sync-ready',paintHomeTodayPreview);
+document.addEventListener('click',event=>{
+ const action=event.target.closest?.('[data-hv-retry-draft]');
+ if(!action)return;
+ event.preventDefault();event.stopPropagation();action.disabled=true;
+ void retryHomeFieldDraft(action.dataset.hvRetryDraft).finally(()=>{action.disabled=false;});
+},true);
 window.addEventListener('online',()=>{if(!cloud.ready)connectCloud();else scheduleCloudVisitsRefresh()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloud.ready)scheduleCloudVisitsRefresh()});
 function mountSafe(){

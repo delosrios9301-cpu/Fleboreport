@@ -636,6 +636,16 @@ body.module-menu-open{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){#view-home .op-kpi,#view-home .op-quick button{transition:none}}
 </style>
+<style id="hv-priority-startup-style">
+#hvTodayPriority{border:1px solid #bad4da;border-radius:14px;padding:14px;margin:8px 0 12px;background:#f0f8fa;color:#173e4a}
+#hvTodayPriority.hv-today-startup{position:fixed;z-index:200;inset:12vh max(14px,calc((100vw - 480px)/2)) auto;max-height:75vh;overflow:auto;box-shadow:0 12px 38px #173e4a2b}
+body:not(.flebo-authenticated) #hvTodayPriority,body.flebo-cloud-ready #hvTodayPriority.hv-today-startup{display:none!important}
+#hvTodayPriority h2{margin:0 0 4px;font-size:1.1rem}
+#hvTodayPriority p{margin:0 0 8px;font-size:.85rem}
+.hv-today-preview-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #bad4da;font-size:.86rem}
+.hv-today-preview-row span{overflow-wrap:anywhere}
+.hv-draft-retry{margin-top:8px}
+</style>
 <style id="fleboreport-stable-startup">body:not(.flebo-authenticated) .app-shell,body.flebo-authenticated:not(.flebo-cloud-ready) .app-shell{visibility:hidden!important}body.flebo-authenticated.flebo-cloud-ready .app-shell{visibility:visible!important}</style>
 
 
@@ -3350,7 +3360,7 @@ var oldDeleteBox=window.deleteClinicalStorageBox;
 <script src="./cloud-state-sync.js?v=20261113-remove1-20261207-arranque"></script>
 <script src="./patient-cloud-sync.js?v=20261113-remove1"></script>
 <script src="./clinical-cloud-sync.js?v=20261113-sync4"></script>
-<script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261207-respuesta-rapida"></script>
+<script src="./domicilios.js?v=20261122-agenda-anticipada-v2-20261207-agenda-prioritaria"></script>
 <script src="./notifications-center.js?v=20261122-android-sla-1"></script>
 <script src="./configuracion.js?v=20261106-multirole1"></script>
 <script src="./audit-history.js?v=20261113-one-history"></script>
